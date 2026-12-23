@@ -1,0 +1,8 @@
+pydantic
+pandas
+requests
+feedparser
+psycopg[binary]
+python-dotenv
+fastapi
+uvicorn

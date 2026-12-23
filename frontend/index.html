@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="es" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Market Radar · Fintech Corporativo 3D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050507'/%3E%3Cpath d='M8 21l5-5 4 4 7-8' stroke='%23FAFAFA' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <link rel="stylesheet" href="/static/styles.css?v=10" />
+</head>
+<body class="antialiased selection:bg-blue-500/25">
+
+  <!-- ===================== CANVAS VIVO 60FPS ===================== -->
+  <canvas id="fintech-bg" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+  <!-- ===================== NAVBAR FLOTANTE CÁPSULA ===================== -->
+  <header class="fixed top-3.5 inset-x-0 z-50 px-3 sm:px-5">
+    <div class="max-w-7xl mx-auto relative">
+      <div class="f-glass rounded-2xl px-3.5 sm:px-5 py-2.5 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2.5">
+        <!-- Izquierda: Logo + Market Radar -->
+        <button type="button" data-go="panorama" class="flex items-center gap-2.5 shrink-0 cursor-pointer">
+          <span class="h-8 w-8 rounded-lg bg-[#09090B] dark:bg-[#FAFAFA] text-[#FAFAFA] dark:text-[#09090B] flex items-center justify-center shadow-sm">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 7h6v6"/>
+            </svg>
+          </span>
+          <span class="font-display font-bold text-sm sm:text-base tracking-tight">Market Radar</span>
+        </button>
+
+        <!-- Centro: 5 Pestañas de Navegación -->
+        <nav aria-label="Vistas principales" class="order-3 xl:order-2 w-full xl:w-auto flex items-center gap-1 overflow-x-auto no-scrollbar">
+          <button type="button" data-nav="panorama" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">Panorama 3D</button>
+          <button type="button" data-nav="ofertas" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">Ofertas &amp; Pulso</button>
+          <button type="button" data-nav="tecnologias" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">Tecnologías</button>
+          <button type="button" data-nav="versus" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">Versus &amp; Líquido</button>
+          <button type="button" data-nav="perfil" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">Mi Perfil &amp; Match</button>
+        </nav>
+
+        <!-- Derecha: Cmd+K + Sistema + USD/CLP + Tema + CTA -->
+        <div class="order-2 xl:order-3 flex items-center gap-2 shrink-0">
+          <button id="cmdk-trigger" type="button" title="Buscador universal (⌘K / Ctrl+K)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg f-subtle font-mono text-[11px] text-[var(--ink-2)] hover:text-[var(--ink-1)] transition-colors cursor-pointer">
+            <svg class="w-3.5 h-3.5 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+            </svg>
+            <span class="hidden sm:inline">⌘K</span>
+          </button>
+
+          <button id="sys-btn" type="button" aria-expanded="false" aria-controls="sys-popover"
+            class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg f-subtle font-mono text-[11px] text-[var(--ink-2)] hover:text-[var(--ink-1)] transition-colors cursor-pointer tabular">
+            <span id="sys-dot" class="live-dot h-1.5 w-1.5 rounded-full bg-zinc-400"></span>
+            <span class="hidden md:inline font-sans font-medium text-[var(--ink-1)]">Sistema</span>
+            <span id="sys-count" class="text-[var(--ink-2)]">—</span>
+          </button>
+
+          <div class="inline-flex items-center p-0.5 rounded-lg f-subtle font-mono text-[11px]">
+            <button type="button" data-curr="USD" class="curr-btn px-2 py-1 rounded-md transition-all cursor-pointer">USD</button>
+            <button type="button" data-curr="CLP" class="curr-btn px-2 py-1 rounded-md transition-all cursor-pointer">CLP</button>
+          </div>
+
+          <button id="theme-toggle" type="button" aria-label="Cambiar modo claro u oscuro"
+            class="h-8 w-8 rounded-lg f-subtle flex items-center justify-center text-xs text-[var(--ink-2)] hover:text-[var(--ink-1)] transition-colors cursor-pointer">
+            <span id="theme-icon">☀</span>
+          </button>
+
+          <button type="button" data-go="ofertas" class="btn-primary hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">
+            Explorar
+          </button>
+        </div>
+      </div>
+
+      <!-- Popover Sistema (Docker + Pipeline + Logs en vivo) -->
+      <div id="sys-popover" aria-hidden="true"
+        class="sys-popover f-glass absolute right-0 top-[calc(100%+10px)] w-[min(92vw,390px)] rounded-2xl p-4 sm:p-5 space-y-4 z-50">
+        <div class="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border-1)]">
+          <div class="flex items-center gap-2.5">
+            <span id="pop-dot" class="h-2.5 w-2.5 rounded-full bg-zinc-400 shrink-0"></span>
+            <div>
+              <h3 class="font-display font-bold text-sm leading-tight" id="pop-title">Verificando sistema…</h3>
+              <p class="font-mono text-[11px] text-[var(--ink-3)] mt-0.5 tabular" id="pop-sub">PostgreSQL + Docker Desktop</p>
+            </div>
+          </div>
+          <button id="sys-close" type="button" aria-label="Cerrar" class="h-7 w-7 rounded-lg f-subtle flex items-center justify-center text-xs cursor-pointer">✕</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 font-mono text-center tabular">
+          <div class="p-2.5 rounded-xl f-subtle">
+            <span class="block text-[9px] uppercase text-[var(--ink-3)]">Total BD</span>
+            <span id="pop-total" class="text-xs font-bold">—</span>
+          </div>
+          <div class="p-2.5 rounded-xl f-subtle">
+            <span class="block text-[9px] uppercase text-[var(--ink-3)]">Chile</span>
+            <span id="pop-cl" class="text-xs font-bold text-emerald-500 dark:text-emerald-400">—</span>
+          </div>
+          <div class="p-2.5 rounded-xl f-subtle">
+            <span class="block text-[9px] uppercase text-[var(--ink-3)]">Fuentes</span>
+            <span id="pop-src" class="text-xs font-bold text-blue-500 dark:text-blue-400">—</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-docker-start" type="button"
+            class="px-3 py-2 rounded-xl f-subtle hover:border-emerald-500/40 text-xs font-semibold text-emerald-500 dark:text-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors">
+            Encender Docker
+          </button>
+          <button id="btn-docker-stop" type="button"
+            class="px-3 py-2 rounded-xl f-subtle hover:border-rose-500/40 text-xs font-semibold text-rose-500 dark:text-rose-400 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors">
+            Apagar Docker
+          </button>
+        </div>
+
+        <div class="pt-3 border-t border-[var(--border-1)] space-y-2.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <label for="pipe-days" class="text-[var(--ink-2)]">Ventana recolección</label>
+            <select id="pipe-days" class="rounded-lg f-subtle px-2.5 py-1 font-mono text-[11px] cursor-pointer focus:outline-none">
+              <option value="30">30 días</option>
+              <option value="90" selected>90 días</option>
+              <option value="180">180 días</option>
+              <option value="365">365 días</option>
+            </select>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-[var(--ink-2)] cursor-pointer select-none">
+            <input id="pipe-skip-llm" type="checkbox" checked class="accent-blue-500" />
+            <span>Omitir LLM (recolección rápida por reglas)</span>
+          </label>
+          <button id="btn-pipeline-run" type="button" class="btn-primary w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer">
+            Actualizar datos ahora
+          </button>
+        </div>
+
+        <div id="sys-logs-wrap" class="hidden space-y-1.5">
+          <div class="flex items-center justify-between font-mono text-[10px] text-[var(--ink-3)]">
+            <span>REGISTRO EN VIVO</span>
+            <span id="sys-log-state">—</span>
+          </div>
+          <pre id="sys-logs" class="p-2.5 rounded-xl bg-black/5 dark:bg-black/60 border border-[var(--border-1)] font-mono text-[10px] leading-relaxed max-h-36 overflow-y-auto whitespace-pre-wrap text-[var(--ink-2)]"></pre>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== CONTENEDOR PRINCIPAL DE LAS 5 VISTAS ===================== -->
+  <main class="relative z-10 pt-32 xl:pt-24 pb-20 px-4 sm:px-6 max-w-7xl mx-auto">
+
+    <!-- ========================================================================= -->
+    <!-- VISTA 1: PANORAMA 3D                                                      -->
+    <!-- ========================================================================= -->
+    <section id="view-panorama" class="view-panel active space-y-20 sm:space-y-24">
+
+      <!-- 1A. HERO 3D -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center pt-4 sm:pt-8">
+        <!-- Columna Izquierda -->
+        <div class="lg:col-span-6 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg f-subtle font-mono text-[11px] text-[var(--ink-2)]">
+            <span class="h-1.5 w-1.5 rounded-full bg-blue-500"></span>
+            <span id="hero-eyebrow">Market Intelligence · Datos PostgreSQL</span>
+          </div>
+
+          <h1 class="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold leading-[1.06] tracking-tight">
+            Inteligencia salarial y demanda TI en tiempo real.
+          </h1>
+
+          <p class="text-base sm:text-lg text-[var(--ink-2)] leading-relaxed max-w-xl">
+            Monitoreo cuantitativo de remuneraciones verificables (<span class="font-mono text-sm text-[var(--ink-1)]">P10 · P50 · P90</span>), velocidad de contratación e impacto de la inteligencia artificial en <strong>Chile, Latinoamérica y potencias globales</strong>.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button type="button" data-go="ofertas" class="btn-primary px-6 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer">
+              Explorar Radar
+              <span>→</span>
+            </button>
+            <a href="#angulos-3d" class="f-card px-6 py-3 rounded-xl text-sm font-semibold text-[var(--ink-1)] hover:border-blue-500/40 transition-colors inline-flex items-center gap-2">
+              Ver ángulos 3D
+            </a>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4 pt-5 max-w-md border-t border-[var(--border-1)]">
+            <div>
+              <span id="hero-stat-sources" class="block font-mono font-bold text-lg sm:text-xl tabular">—</span>
+              <span class="text-xs text-[var(--ink-3)]">Fuentes activas</span>
+            </div>
+            <div>
+              <span id="hero-stat-p50" class="block font-mono font-bold text-lg sm:text-xl tabular text-emerald-500 dark:text-emerald-400">P50</span>
+              <span class="text-xs text-[var(--ink-3)]">Mediana real USD</span>
+            </div>
+            <div>
+              <span class="block font-mono font-bold text-lg sm:text-xl tabular">365d</span>
+              <span class="text-xs text-[var(--ink-3)]">Historial auditable</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Escenario 3D Interactivo -->
+        <div class="lg:col-span-6 stage-3d py-10 sm:py-12">
+          <div id="hero-rig" class="rig-3d relative max-w-lg mx-auto">
+
+            <!-- Capa trasera geométrica -->
+            <svg class="z-back absolute -top-10 -right-6 w-52 h-52 text-blue-500/20 pointer-events-none select-none" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+              <defs>
+                <pattern id="heroGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M20 0 L0 0 0 20" stroke="currentColor" stroke-width="0.7"/>
+                </pattern>
+              </defs>
+              <rect width="200" height="200" fill="url(#heroGrid)" rx="14"/>
+            </svg>
+
+            <!-- Cápsula Flotante 1 (ubicada encima sin tapar los controles) -->
+            <div class="f-float z-front pointer-events-none hidden sm:flex items-center gap-3 rounded-xl px-3.5 py-2 absolute -top-11 right-3">
+              <div class="leading-tight">
+                <span class="block text-[9px] font-mono uppercase text-[var(--ink-3)]">Mediana P50</span>
+                <span id="hero-float-med" class="font-mono text-xs font-bold tabular">—</span>
+              </div>
+              <svg class="w-11 h-5 text-emerald-400" viewBox="0 0 44 20" fill="none">
+                <path d="M2 16 L12 13 L20 14 L30 7 L42 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="42" cy="3" r="2" fill="currentColor"/>
+              </svg>
+            </div>
+
+            <!-- Cápsula Flotante 2 (ubicada debajo sin tapar barras) -->
+            <div class="f-float z-front pointer-events-none hidden sm:flex items-center gap-2 rounded-lg px-3.5 py-2 absolute -left-3 -bottom-9">
+              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+              <span class="text-[10px] font-mono uppercase text-[var(--ink-3)]">Demanda 90d</span>
+              <span id="hero-float-growth" class="font-mono text-xs font-bold text-emerald-400 tabular">—</span>
+            </div>
+
+            <!-- Tarjeta Principal Terminal -->
+            <div class="f-card z-mid rounded-2xl p-5 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-[var(--border-1)]">
+                <div class="flex items-center gap-2">
+                  <span class="live-dot h-2 w-2 rounded-full bg-emerald-400"></span>
+                  <span class="font-mono text-xs font-semibold text-[var(--ink-2)]">TERMINAL · PULSO TI</span>
+                </div>
+                <div class="inline-flex p-0.5 rounded-lg f-subtle text-xs font-medium">
+                  <button type="button" data-hero-reg="chile" class="hero-reg-btn px-2.5 py-1 rounded-md transition-all cursor-pointer">Chile</button>
+                  <button type="button" data-hero-reg="latam" class="hero-reg-btn px-2.5 py-1 rounded-md transition-all cursor-pointer">LATAM</button>
+                  <button type="button" data-hero-reg="global" class="hero-reg-btn px-2.5 py-1 rounded-md transition-all cursor-pointer">Global</button>
+                </div>
+              </div>
+
+              <!-- 2 Cajas KPI -->
+              <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="rounded-xl p-3 f-subtle">
+                  <span class="block font-mono text-[10px] uppercase text-[var(--ink-3)]">Área Líder</span>
+                  <span id="hero-kpi-area" class="font-display font-bold text-sm sm:text-base block mt-0.5 truncate">Cargando…</span>
+                  <span id="hero-kpi-score" class="font-mono text-xs text-emerald-500 dark:text-emerald-400 font-semibold tabular">—</span>
+                </div>
+                <div class="rounded-xl p-3 f-subtle">
+                  <span class="block font-mono text-[10px] uppercase text-[var(--ink-3)]">Rango P10–P90</span>
+                  <span id="hero-kpi-range" class="font-mono font-bold text-sm sm:text-base block mt-0.5 tabular text-blue-500 dark:text-blue-400">—</span>
+                  <span id="hero-kpi-samples" class="font-mono text-[11px] text-[var(--ink-3)]">—</span>
+                </div>
+              </div>
+
+              <!-- Índice de Demanda (12 Meses) -->
+              <div class="rounded-xl p-3.5 f-subtle mb-4">
+                <div class="flex items-center justify-between text-[10px] font-mono text-[var(--ink-3)] mb-1.5">
+                  <span>VOLUMEN DE OFERTAS (12 MESES)</span>
+                  <span id="hero-trend-delta" class="text-emerald-500 dark:text-emerald-400 font-semibold tabular">—</span>
+                </div>
+                <svg class="w-full h-20 overflow-visible" viewBox="0 0 320 72" fill="none">
+                  <defs>
+                    <linearGradient id="heroAreaFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.28"/>
+                      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
+                  <line x1="0" y1="22" x2="320" y2="22" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 3"/>
+                  <line x1="0" y1="48" x2="320" y2="48" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 3"/>
+                  <path id="hero-area-path" d="" fill="url(#heroAreaFill)"/>
+                  <path id="hero-line-path" d="" stroke="#3B82F6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle id="hero-line-dot" cx="320" cy="36" r="3.5" fill="#60A5FA"/>
+                </svg>
+              </div>
+
+              <!-- 3 Barras de Rango Salarial -->
+              <div id="hero-bars" class="space-y-3">
+                <div class="h-4 rounded sk-line"></div>
+                <div class="h-4 rounded sk-line"></div>
+                <div class="h-4 rounded sk-line"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- 1B. SCROLLYTELLING 3D: 4 ÁNGULOS DEL MERCADO -->
+      <div id="angulos-3d" class="scroll-mt-24 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest text-blue-500 dark:text-blue-400 font-semibold">Análisis Multidimensional 3D</span>
+            <h2 class="text-2xl sm:text-4xl font-extrabold mt-1">4 Ángulos del Mercado</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--ink-2)] max-w-md">
+            Selecciona cualquier ángulo para rotar el visor 3D y explorar demanda real, bandas salariales, impacto IA y fuentes verificadas en PostgreSQL.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-2.5">
+            <button type="button" data-angle="0" class="angle-nav f-card text-left rounded-xl p-3.5 sm:p-4 transition-all cursor-pointer">
+              <span class="font-mono text-[10px] uppercase text-blue-500 dark:text-blue-400 font-semibold">Ángulo 01</span>
+              <span class="block font-display font-bold text-sm sm:text-base mt-0.5">Pulso Chile &amp; LATAM</span>
+              <span class="hidden sm:block text-xs text-[var(--ink-3)] mt-0.5">Demanda 90d por especialidad</span>
+            </button>
+            <button type="button" data-angle="1" class="angle-nav f-card text-left rounded-xl p-3.5 sm:p-4 transition-all cursor-pointer">
+              <span class="font-mono text-[10px] uppercase text-emerald-500 dark:text-emerald-400 font-semibold">Ángulo 02</span>
+              <span class="block font-display font-bold text-sm sm:text-base mt-0.5">Bandas P10 · P50 · P90</span>
+              <span class="hidden sm:block text-xs text-[var(--ink-3)] mt-0.5">Mediana real vs. promedio</span>
+            </button>
+            <button type="button" data-angle="2" class="angle-nav f-card text-left rounded-xl p-3.5 sm:p-4 transition-all cursor-pointer">
+              <span class="font-mono text-[10px] uppercase text-rose-500 dark:text-rose-400 font-semibold">Ángulo 03</span>
+              <span class="block font-display font-bold text-sm sm:text-base mt-0.5">Despidos e Impacto IA</span>
+              <span class="hidden sm:block text-xs text-[var(--ink-3)] mt-0.5">Expansión vs. contracción 365d</span>
+            </button>
+            <button type="button" data-angle="3" class="angle-nav f-card text-left rounded-xl p-3.5 sm:p-4 transition-all cursor-pointer">
+              <span class="font-mono text-[10px] uppercase text-[var(--ink-2)] font-semibold">Ángulo 04</span>
+              <span class="block font-display font-bold text-sm sm:text-base mt-0.5">Trazabilidad Multifuente</span>
+              <span id="angle-nav-sources-sub" class="hidden sm:block text-xs text-[var(--ink-3)] mt-0.5">Conteo real por fuente</span>
+            </button>
+          </div>
+
+          <div class="lg:col-span-8 stage-3d">
+            <div id="angles-rig" class="rig-3d f-card rounded-2xl p-6 sm:p-8 min-h-[385px] relative">
+              <div class="relative h-[335px]">
+                <!-- Ángulo 01 -->
+                <div class="angle-view is-active flex flex-col justify-between" data-view="0">
+                  <div>
+                    <div class="flex items-center justify-between mb-5">
+                      <div>
+                        <span class="font-mono text-[11px] uppercase text-blue-500 dark:text-blue-400 font-semibold">Ángulo 01 · Demanda</span>
+                        <h3 class="text-xl font-bold">Aceleración de Ofertas TI (90d)</h3>
+                      </div>
+                      <span id="angle1-reg-badge" class="font-mono text-[11px] px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 font-semibold">Chile</span>
+                    </div>
+                    <div id="angle1-bars" class="space-y-3.5"></div>
+                  </div>
+                  <div class="pt-3 border-t border-[var(--border-1)] flex justify-between font-mono text-[11px] text-[var(--ink-3)]">
+                    <span>Suavizado estadístico activo</span><span id="angle1-conf">Confianza: —</span>
+                  </div>
+                </div>
+
+                <!-- Ángulo 02 -->
+                <div class="angle-view flex flex-col justify-between" data-view="1">
+                  <div>
+                    <div class="flex items-center justify-between mb-5">
+                      <div>
+                        <span class="font-mono text-[11px] uppercase text-emerald-500 dark:text-emerald-400 font-semibold">Ángulo 02 · Remuneraciones</span>
+                        <h3 class="text-xl font-bold">Bandas P10 · Mediana · P90</h3>
+                      </div>
+                      <span id="angle2-unit-badge" class="font-mono text-[11px] px-2.5 py-1 rounded-md f-subtle">USD / mes</span>
+                    </div>
+                    <div id="angle-bands-box" class="space-y-4 mb-5"></div>
+                    <div id="angle2-outlier-box" class="rounded-xl p-3.5 f-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span class="text-[var(--ink-2)]">Mediana P50 vs. promedio simple:</span>
+                      <div class="font-mono tabular flex items-center gap-3">
+                        <span id="angle2-avg" class="text-[var(--ink-3)]">—</span>
+                        <span id="angle2-med" class="font-bold text-emerald-500 dark:text-emerald-400">—</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="pt-3 border-t border-[var(--border-1)] flex justify-between font-mono text-[11px] text-[var(--ink-3)]">
+                    <span>PERCENTILE_CONT(0.5)</span><span>Mínimo 3 muestras</span>
+                  </div>
+                </div>
+
+                <!-- Ángulo 03 -->
+                <div class="angle-view flex flex-col justify-between" data-view="2">
+                  <div>
+                    <div class="flex items-center justify-between mb-4">
+                      <div>
+                        <span class="font-mono text-[11px] uppercase text-rose-500 dark:text-rose-400 font-semibold">Ángulo 03 · Impacto IA</span>
+                        <h3 class="text-xl font-bold">Expansión vs. Contracción Global</h3>
+                      </div>
+                      <span class="font-mono text-[11px] px-2.5 py-1 rounded-md bg-rose-500/10 text-rose-500 dark:text-rose-400 font-semibold">365 días</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                      <div class="rounded-xl p-3.5 bg-emerald-500/10 border border-emerald-500/20">
+                        <span class="font-mono text-[10px] uppercase font-semibold text-emerald-500 dark:text-emerald-400">Área Líder 365d</span>
+                        <p id="angle3-growth-val" class="font-mono text-2xl font-bold tabular mt-1">—</p>
+                        <span id="angle3-growth-sub" class="text-xs text-[var(--ink-2)] truncate block">—</span>
+                      </div>
+                      <div class="rounded-xl p-3.5 bg-rose-500/10 border border-rose-500/20">
+                        <span class="font-mono text-[10px] uppercase font-semibold text-rose-500 dark:text-rose-400">Recortes IA (365d)</span>
+                        <p id="angle3-layoff-val" class="font-mono text-2xl font-bold text-rose-500 dark:text-rose-400 tabular mt-1">—</p>
+                        <span id="angle3-layoff-sub" class="text-xs text-[var(--ink-2)] truncate block">Atribuidos a IA</span>
+                      </div>
+                    </div>
+                    <div class="rounded-xl p-3.5 f-subtle">
+                      <div class="flex justify-between font-mono text-[10px] text-[var(--ink-3)] mb-2">
+                        <span>CONTRACCIÓN</span><span>EXPANSIÓN</span>
+                      </div>
+                      <svg id="angle3-svg" class="w-full h-16" viewBox="0 0 320 62" fill="none"></svg>
+                    </div>
+                  </div>
+                  <div class="pt-3 border-t border-[var(--border-1)] flex justify-between font-mono text-[11px] text-[var(--ink-3)]">
+                    <span>EE. UU. · Europa · LATAM</span><span>AI Layoffs + Indeed Lab</span>
+                  </div>
+                </div>
+
+                <!-- Ángulo 04 -->
+                <div class="angle-view flex flex-col justify-between" data-view="3">
+                  <div>
+                    <div class="flex items-center justify-between mb-4">
+                      <div>
+                        <span class="font-mono text-[11px] uppercase text-[var(--ink-2)] font-semibold">Ángulo 04 · Auditoría</span>
+                        <h3 id="angle4-title" class="text-xl font-bold">Convergencia de Fuentes Reales</h3>
+                      </div>
+                      <span class="font-mono text-[11px] px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 font-semibold">0% Mock</span>
+                    </div>
+                    <div id="angle4-sources" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4 font-mono"></div>
+                    <p class="text-xs text-[var(--ink-2)] leading-relaxed">
+                      Normalizado en PostgreSQL bajo el contrato <code class="font-mono px-1.5 py-0.5 rounded f-subtle">MarketSignal</code> con <code class="font-mono px-1.5 py-0.5 rounded f-subtle">dedup_hash</code> único y enlaces auditables.
+                    </p>
+                  </div>
+                  <div class="pt-3 border-t border-[var(--border-1)] flex justify-between font-mono text-[11px] text-[var(--ink-3)]">
+                    <span id="angle4-footer">PostgreSQL · 365 días</span><span>Verificado ✓</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1C. EVOLUCIÓN HISTÓRICA 12 MESES (INTERACTIVA) -->
+      <div class="f-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--border-1)]">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="font-mono text-[11px] uppercase tracking-wider text-blue-500 dark:text-blue-400 font-semibold">Serie Histórica · 12 Meses</span>
+              <span id="hist-trend-badge" class="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-500 dark:text-emerald-400">—</span>
+            </div>
+            <h2 id="hist-heading" class="text-xl sm:text-2xl font-bold mt-1">Evolución Mensual</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex p-0.5 rounded-lg f-subtle text-xs font-medium">
+              <button type="button" data-hmetric="salary" class="hmetric-btn px-3 py-1.5 rounded-md transition-all cursor-pointer">Mediana Salarial</button>
+              <button type="button" data-hmetric="demand" class="hmetric-btn px-3 py-1.5 rounded-md transition-all cursor-pointer">Volumen Demanda</button>
+            </div>
+            <select id="hist-region" class="rounded-lg f-subtle px-3 py-1.5 text-xs font-medium cursor-pointer focus:outline-none">
+              <option value="chile">Chile</option>
+              <option value="latam">LATAM</option>
+              <option value="global">Global</option>
+            </select>
+            <select id="hist-area" class="rounded-lg f-subtle px-3 py-1.5 text-xs font-medium cursor-pointer focus:outline-none">
+              <option value="all">Todas las áreas TI</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--ink-2)]">
+          <span id="hist-hover-readout" class="tabular">Pasa el cursor sobre un mes para inspeccionar el dato real</span>
+          <span id="hist-yoy" class="font-semibold text-emerald-500 dark:text-emerald-400 tabular">—</span>
+        </div>
+
+        <div class="w-full overflow-x-auto">
+          <svg id="hist-svg" class="w-full min-w-[600px] h-56 overflow-visible" viewBox="0 0 760 215" fill="none"></svg>
+        </div>
+      </div>
+
+      <!-- 1D. EXPLORADOR DE ÁREAS CON SENIORITY Y BARRERA DE ENTRADA -->
+      <div class="space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest text-blue-500 dark:text-blue-400 font-semibold">Seniority &amp; Barrera de Entrada</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold mt-1">Explorador de Áreas por Nivel</h2>
+            <p class="text-xs sm:text-sm text-[var(--ink-2)] mt-1">Datos reales por región y seniority con bandas salariales (mín. 3 muestras) y % de vacantes Junior. Clic para auditar.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="f-card rounded-xl p-1 inline-flex text-xs font-medium">
+              <button type="button" data-ereg="chile" class="ereg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Chile</button>
+              <button type="button" data-ereg="latam" class="ereg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">LATAM</button>
+              <button type="button" data-ereg="global" class="ereg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Global</button>
+            </div>
+            <div class="f-card rounded-xl p-1 inline-flex text-xs font-mono">
+              <button type="button" data-elvl="all" class="elvl-btn px-2.5 py-1.5 rounded-lg transition-all cursor-pointer">Todos</button>
+              <button type="button" data-elvl="jr" class="elvl-btn px-2.5 py-1.5 rounded-lg transition-all cursor-pointer">Junior</button>
+              <button type="button" data-elvl="mid" class="elvl-btn px-2.5 py-1.5 rounded-lg transition-all cursor-pointer">Mid</button>
+              <button type="button" data-elvl="sr" class="elvl-btn px-2.5 py-1.5 rounded-lg transition-all cursor-pointer">Senior</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="explorer-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VISTA 2: OFERTAS & PULSO DE EMPRESAS                                      -->
+    <!-- ========================================================================= -->
+    <section id="view-ofertas" class="view-panel space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-blue-500 dark:text-blue-400 font-semibold">Mercado Activo + Pulso Corporativo</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">Ofertas Laborales &amp; Guardados</h2>
+          <p class="text-sm text-[var(--ink-2)] mt-1">Vacantes reales cruzadas con señales recientes de inversión o despidos. Guarda tus favoritas y sigue tu postulación.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+          <span id="jobs-total-badge" class="px-3 py-1.5 rounded-lg f-subtle tabular">— ofertas</span>
+          <span id="jobs-saved-badge" class="px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-500 dark:text-blue-400 font-semibold tabular">★ 0 guardadas</span>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros -->
+      <div class="f-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex p-1 rounded-xl f-subtle text-xs font-medium">
+            <button type="button" data-jreg="all" class="jreg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Todas</button>
+            <button type="button" data-jreg="chile" class="jreg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Chile</button>
+            <button type="button" data-jreg="latam" class="jreg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">LATAM</button>
+            <button type="button" data-jreg="global" class="jreg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Global</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 flex-1 justify-end">
+            <input id="job-search" type="text" placeholder="Buscar cargo, empresa o tecnología..."
+              class="w-full sm:w-64 rounded-xl f-subtle px-3.5 py-2 text-xs placeholder:text-[var(--ink-3)] focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button id="job-only-saved" type="button" class="px-3 py-2 rounded-xl f-subtle text-xs font-medium transition-all cursor-pointer">
+              ★ Solo Guardadas
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <select id="job-area" class="rounded-xl f-subtle px-3 py-2 text-xs font-medium cursor-pointer focus:outline-none">
+            <option value="all">Todas las áreas TI</option>
+          </select>
+
+          <select id="job-sen" class="rounded-xl f-subtle px-3 py-2 text-xs font-medium cursor-pointer focus:outline-none">
+            <option value="all">Todos los niveles</option>
+            <option value="Junior">Junior</option>
+            <option value="Mid">Mid / Semi-Senior</option>
+            <option value="Senior">Senior / Lead</option>
+          </select>
+
+          <select id="job-mod" class="rounded-xl f-subtle px-3 py-2 text-xs font-medium cursor-pointer focus:outline-none">
+            <option value="all">Todas las modalidades</option>
+            <option value="Remoto">Remoto</option>
+            <option value="Híbrido">Híbrido</option>
+            <option value="Presencial">Presencial</option>
+          </select>
+
+          <button id="job-reset" type="button" class="rounded-xl f-subtle px-3 py-2 font-mono text-xs text-[var(--ink-2)] hover:text-[var(--ink-1)] cursor-pointer">
+            Limpiar filtros
+          </button>
+        </div>
+      </div>
+
+      <!-- Grid de Ofertas -->
+      <div id="jobs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VISTA 3: TECNOLOGÍAS                                                      -->
+    <!-- ========================================================================= -->
+    <section id="view-tecnologias" class="view-panel space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-emerald-500 dark:text-emerald-400 font-semibold">Stack &amp; Compensación Real</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">Radar de Tecnologías y Sueldos</h2>
+          <p class="text-sm text-[var(--ink-2)] mt-1">Presencia real en ofertas activas y mediana salarial (P10–P90) solo cuando existen al menos 3 muestras.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="f-card rounded-xl p-1 inline-flex text-xs font-medium">
+            <button type="button" data-treg="chile" class="treg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Chile</button>
+            <button type="button" data-treg="latam" class="treg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">LATAM</button>
+            <button type="button" data-treg="global" class="treg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Global</button>
+          </div>
+          <select id="tech-sort" class="rounded-xl f-card px-3 py-2 text-xs font-medium cursor-pointer focus:outline-none">
+            <option value="median">Orden: Mayor Sueldo</option>
+            <option value="demand">Orden: Mayor Demanda</option>
+            <option value="growth">Orden: Mayor Variación</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Cuadrante SVG Dispersión -->
+      <div class="f-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-display font-bold text-base">Cuadrante: Presencia en Ofertas (%) vs. Mediana Salarial</h3>
+            <p id="scatter-sub" class="text-xs text-[var(--ink-3)]">Pasa el cursor o haz clic sobre un nodo para inspeccionar.</p>
+          </div>
+          <div id="scatter-readout" class="font-mono text-xs px-3 py-1.5 rounded-lg f-subtle tabular">
+            Selecciona una tecnología en el cuadrante
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto">
+          <svg id="tech-scatter" class="w-full min-w-[560px] h-64" viewBox="0 0 760 250" fill="none"></svg>
+        </div>
+      </div>
+
+      <!-- Grilla de Tecnologías -->
+      <div id="tech-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VISTA 4: VERSUS & LÍQUIDO REAL                                            -->
+    <!-- ========================================================================= -->
+    <section id="view-versus" class="view-panel space-y-12">
+
+      <!-- SUB-SECCIÓN A: COMPARADOR VERSUS -->
+      <div class="space-y-6">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-blue-500 dark:text-blue-400 font-semibold">Sub-sección A · Modo Versus</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">Comparador de Mercados Lado a Lado</h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-mono text-[11px] uppercase text-[var(--ink-3)] mr-1">Presets:</span>
+          <button type="button" data-vp="0" class="vp-btn px-3 py-1.5 rounded-lg f-card text-xs font-medium hover:border-blue-500/50 cursor-pointer">Backend CL vs Global</button>
+          <button type="button" data-vp="1" class="vp-btn px-3 py-1.5 rounded-lg f-card text-xs font-medium hover:border-blue-500/50 cursor-pointer">DevOps CL vs IA/ML CL</button>
+          <button type="button" data-vp="2" class="vp-btn px-3 py-1.5 rounded-lg f-card text-xs font-medium hover:border-blue-500/50 cursor-pointer">Data CL vs Data LATAM</button>
+          <button type="button" data-vp="3" class="vp-btn px-3 py-1.5 rounded-lg f-card text-xs font-medium hover:border-blue-500/50 cursor-pointer">Ciber CL vs Frontend CL</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-11 gap-4 items-stretch">
+          <div class="lg:col-span-5 f-card rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-[var(--border-1)]">
+              <span class="font-mono text-xs font-bold text-blue-500 dark:text-blue-400">● ESCENARIO A</span>
+              <span id="va-jr" class="font-mono text-[11px] text-[var(--ink-3)] tabular">—</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <select id="va-area" class="rounded-lg f-subtle px-2.5 py-2 text-xs font-medium cursor-pointer"></select>
+              <select id="va-reg" class="rounded-lg f-subtle px-2.5 py-2 text-xs font-medium cursor-pointer">
+                <option value="chile">Chile</option>
+                <option value="latam">LATAM</option>
+                <option value="global">Remoto Global / US</option>
+              </select>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span id="va-med" class="font-mono text-2xl sm:text-3xl font-bold tabular">—</span>
+              <span id="va-p90" class="font-mono text-xs text-[var(--ink-3)] tabular">—</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-1 flex items-center justify-center">
+            <button id="vs-swap" type="button" title="Intercambiar A y B"
+              class="h-11 w-11 rounded-full f-card hover:border-blue-500 flex items-center justify-center font-mono text-base transition-transform duration-300 cursor-pointer">
+              ⇄
+            </button>
+          </div>
+
+          <div class="lg:col-span-5 f-card rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-[var(--border-1)]">
+              <span class="font-mono text-xs font-bold text-emerald-500 dark:text-emerald-400">● ESCENARIO B</span>
+              <span id="vb-jr" class="font-mono text-[11px] text-[var(--ink-3)] tabular">—</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <select id="vb-area" class="rounded-lg f-subtle px-2.5 py-2 text-xs font-medium cursor-pointer"></select>
+              <select id="vb-reg" class="rounded-lg f-subtle px-2.5 py-2 text-xs font-medium cursor-pointer">
+                <option value="chile">Chile</option>
+                <option value="latam">LATAM</option>
+                <option value="global" selected>Remoto Global / US</option>
+              </select>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span id="vb-med" class="font-mono text-2xl sm:text-3xl font-bold tabular">—</span>
+              <span id="vb-p90" class="font-mono text-xs text-[var(--ink-3)] tabular">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-4 f-card rounded-2xl p-6 flex flex-col justify-between space-y-4">
+            <div>
+              <span class="font-mono text-[10px] uppercase text-[var(--ink-3)]">Brecha Salarial Acumulada</span>
+              <div class="flex items-baseline gap-2 mt-1 flex-wrap">
+                <span id="vs-gap-1m" class="font-mono text-2xl font-bold text-emerald-500 dark:text-emerald-400 tabular">—</span>
+                <span id="vs-mult" class="font-mono text-xs px-2 py-0.5 rounded f-subtle font-semibold tabular">—</span>
+              </div>
+            </div>
+            <div class="space-y-2.5 font-mono tabular text-xs">
+              <div class="p-3 rounded-xl f-subtle flex justify-between"><span class="text-[var(--ink-2)]">A 1 año (12m)</span><span id="vs-gap-1y" class="font-bold">—</span></div>
+              <div class="p-3 rounded-xl f-subtle flex justify-between"><span class="text-[var(--ink-2)]">A 3 años (36m)</span><span id="vs-gap-3y" class="font-bold text-emerald-500 dark:text-emerald-400">—</span></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-8 f-card rounded-2xl p-6">
+            <h3 class="font-display font-bold text-sm mb-4">Matriz Comparativa Visual (Butterfly Bars)</h3>
+            <div id="vs-butterfly" class="space-y-4"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-SECCIÓN B: CALCULADORA DE SUELDO LÍQUIDO REAL -->
+      <div class="pt-8 border-t border-[var(--border-1)] space-y-6">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-emerald-500 dark:text-emerald-400 font-semibold">Sub-sección B · Bolsillo Real</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">Calculadora de Sueldo Líquido Real</h2>
+          <p class="text-sm text-[var(--ink-2)] mt-1">Contrato Indefinido en Chile (AFP, Salud, Cesantía e Impuesto Único progresivo SII) vs. Contractor Remoto en USD.</p>
+        </div>
+
+        <div class="f-card rounded-2xl p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-xl p-4 f-subtle">
+            <span class="font-mono text-[10px] uppercase text-blue-500 dark:text-blue-400 font-semibold">Líquido Contrato Chile</span>
+            <div id="liq-net-cl" class="font-mono text-2xl font-bold tabular mt-1">$0</div>
+            <span id="liq-rate-cl" class="font-mono text-[11px] text-[var(--ink-3)] tabular">—</span>
+          </div>
+          <div class="rounded-xl p-4 f-subtle">
+            <span class="font-mono text-[10px] uppercase text-emerald-500 dark:text-emerald-400 font-semibold">Líquido Contractor USD</span>
+            <div id="liq-net-us" class="font-mono text-2xl font-bold tabular mt-1">$0</div>
+            <span id="liq-rate-us" class="font-mono text-[11px] text-[var(--ink-3)] tabular">—</span>
+          </div>
+          <div class="rounded-xl p-4 border border-emerald-500/25 bg-emerald-500/[0.06]">
+            <span class="font-mono text-[10px] uppercase text-emerald-500 dark:text-emerald-400 font-semibold">Punto de Equilibrio (Breakeven)</span>
+            <div id="liq-diff" class="font-mono text-lg font-bold text-emerald-500 dark:text-emerald-400 tabular mt-1">—</div>
+            <p id="liq-breakeven" class="text-[11px] text-[var(--ink-2)] mt-1">—</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="f-card rounded-2xl p-5 space-y-4">
+            <h3 class="font-display font-bold text-sm text-blue-500 dark:text-blue-400">Contrato Local Chile (CLP)</h3>
+            <div>
+              <div class="flex justify-between text-xs mb-1.5"><span class="text-[var(--ink-2)]">Sueldo Bruto Mensual</span><span id="liq-cl-gross-lbl" class="font-mono font-bold tabular">$2.500.000</span></div>
+              <input id="liq-cl-gross" type="range" class="fin-slider" min="800000" max="8000000" step="50000" value="2500000" />
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block text-[11px] text-[var(--ink-3)] mb-1">AFP (%)</label>
+                <input id="liq-afp" type="number" step="0.01" value="11.44" class="w-full rounded-lg f-subtle px-3 py-1.5 font-mono font-semibold tabular focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-[var(--ink-3)] mb-1">Salud (%)</label>
+                <input id="liq-health" type="number" step="0.1" value="7.0" class="w-full rounded-lg f-subtle px-3 py-1.5 font-mono font-semibold tabular focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div class="f-card rounded-2xl p-5 space-y-4">
+            <h3 class="font-display font-bold text-sm text-emerald-500 dark:text-emerald-400">Contractor Remoto (USD)</h3>
+            <div>
+              <div class="flex justify-between text-xs mb-1.5"><span class="text-[var(--ink-2)]">Tarifa Mensual USD</span><span id="liq-us-gross-lbl" class="font-mono font-bold tabular">US$ 3.500</span></div>
+              <input id="liq-us-gross" type="range" class="fin-slider" min="1000" max="12000" step="100" value="3500" />
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 text-xs">
+              <div>
+                <label class="block text-[11px] text-[var(--ink-3)] mb-1">Dólar CLP</label>
+                <input id="liq-fx" type="number" step="5" value="950" class="w-full rounded-lg f-subtle px-2.5 py-1.5 font-mono font-semibold tabular focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-[var(--ink-3)] mb-1">Comisión %</label>
+                <input id="liq-fee" type="number" step="0.1" value="1.5" class="w-full rounded-lg f-subtle px-2.5 py-1.5 font-mono font-semibold tabular focus:outline-none" />
+              </div>
+              <div class="flex flex-col justify-end">
+                <label class="flex items-center gap-1.5 p-1.5 rounded-lg f-subtle cursor-pointer text-[11px]">
+                  <input id="liq-boleta" type="checkbox" checked class="accent-emerald-500" />
+                  <span>Boleta 14.5%</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="f-card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--ink-2)]">
+            <span class="font-sans text-xs font-semibold text-[var(--ink-1)]">Distribución proporcional de tu ingreso bruto</span>
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-emerald-500"></span>Bolsillo</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-blue-500"></span>Previsión/Salud</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-rose-500"></span>Impuestos/Comis.</span>
+            </div>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <div class="flex justify-between font-mono text-[11px] mb-1"><span>Contrato Local Chile</span><span id="svg-cl-pct" class="text-emerald-500 dark:text-emerald-400">—</span></div>
+              <svg class="w-full h-5 rounded-md overflow-hidden" viewBox="0 0 600 20" preserveAspectRatio="none">
+                <rect id="sb-cl-net" x="0" y="0" width="470" height="20" fill="#10B981"/>
+                <rect id="sb-cl-prev" x="470" y="0" width="100" height="20" fill="#3B82F6"/>
+                <rect id="sb-cl-tax" x="570" y="0" width="30" height="20" fill="#F43F5E"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex justify-between font-mono text-[11px] mb-1"><span>Contractor Remoto USD</span><span id="svg-us-pct" class="text-emerald-500 dark:text-emerald-400">—</span></div>
+              <svg class="w-full h-5 rounded-md overflow-hidden" viewBox="0 0 600 20" preserveAspectRatio="none">
+                <rect id="sb-us-net" x="0" y="0" width="482" height="20" fill="#10B981"/>
+                <rect id="sb-us-prev" x="482" y="0" width="22" height="20" fill="#3B82F6"/>
+                <rect id="sb-us-tax" x="504" y="0" width="96" height="20" fill="#F43F5E"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VISTA 5: MI PERFIL & MATCH                                                -->
+    <!-- ========================================================================= -->
+    <section id="view-perfil" class="view-panel space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-emerald-500 dark:text-emerald-400 font-semibold">Simulador de CV + Negociación</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">Mi Perfil &amp; Margen de Aceptación</h2>
+          <p class="text-sm text-[var(--ink-2)] mt-1">Calculado con percentiles y ofertas reales activas en PostgreSQL. Genera tu ficha con respaldo auditable.</p>
+        </div>
+
+        <button id="open-nego-btn" type="button" class="btn-primary px-5 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer shrink-0">
+          <span>Generar Ficha de Negociación Salarial</span>
+          <span class="font-mono">↗</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Panel Izquierdo -->
+        <div class="lg:col-span-5 f-card rounded-2xl p-6 space-y-4">
+          <h3 class="font-display font-bold text-base pb-3 border-b border-[var(--border-1)]">Tu Perfil Profesional</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block text-[11px] text-[var(--ink-3)] mb-1">Área TI</label>
+              <select id="p-area" class="w-full rounded-xl f-subtle px-3 py-2 font-medium cursor-pointer focus:outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[var(--ink-3)] mb-1">Mercado objetivo</label>
+              <select id="p-reg" class="w-full rounded-xl f-subtle px-3 py-2 font-medium cursor-pointer focus:outline-none">
+                <option value="chile">Chile</option>
+                <option value="latam">LATAM</option>
+                <option value="global">Remoto Global (USD)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[var(--ink-3)] mb-1">Seniority</label>
+              <select id="p-sen" class="w-full rounded-xl f-subtle px-3 py-2 font-medium cursor-pointer focus:outline-none">
+                <option value="jr">Junior</option>
+                <option value="mid" selected>Mid / Semi-Senior</option>
+                <option value="sr">Senior / Lead</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[var(--ink-3)] mb-1">Título / Formación</label>
+              <select id="p-deg" class="w-full rounded-xl f-subtle px-3 py-2 font-medium cursor-pointer focus:outline-none">
+                <option value="Ingeniería en Informática">Ingeniería Informática</option>
+                <option value="Técnico TI">Técnico TI</option>
+                <option value="Autodidacta / Bootcamp">Autodidacta / Bootcamp</option>
+                <option value="Postgrado / Magíster">Postgrado / Magíster</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-[var(--ink-2)]">Años de experiencia</span>
+              <span id="p-years-lbl" class="font-mono font-bold text-blue-500 dark:text-blue-400 tabular">3 años</span>
+            </div>
+            <input id="p-years" type="range" class="fin-slider" min="0" max="12" step="1" value="3" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-2">
+              <span class="text-[var(--ink-2)]">Tecnologías que manejas</span>
+              <span id="p-skills-count" class="font-mono text-emerald-500 dark:text-emerald-400 font-semibold">—</span>
+            </div>
+            <div id="p-skills-box" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Panel Derecho -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="f-card rounded-2xl p-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+              <div>
+                <span class="font-mono text-[10px] uppercase text-[var(--ink-3)]">Mediana Estimada de tu Perfil (P50)</span>
+                <div id="p-est-med" class="font-mono text-3xl sm:text-4xl font-bold text-emerald-500 dark:text-emerald-400 tabular mt-0.5">—</div>
+                <span id="p-est-band" class="font-mono text-xs text-[var(--ink-2)] tabular">—</span>
+              </div>
+              <div class="rounded-xl p-3 f-subtle font-mono text-right">
+                <span class="block text-[10px] text-[var(--ink-3)] uppercase">Percentil Mercado</span>
+                <span id="p-est-pct" class="text-lg font-bold text-blue-500 dark:text-blue-400 tabular">—</span>
+              </div>
+            </div>
+            <div class="relative h-2 rounded-full bg-zinc-200 dark:bg-zinc-800">
+              <div id="p-est-bar" class="absolute top-0 h-full rounded-full bg-blue-500/35" style="left:18%;width:58%"></div>
+              <div id="p-est-dot" class="bar-smooth absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-3.5 w-3.5 rounded-full bg-emerald-400 border-2 border-[#0C0D10]" style="left:50%"></div>
+            </div>
+          </div>
+
+          <div class="f-card rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-sm">Siguiente Mejor Paso (ROI de Aprendizaje)</h3>
+              <span class="font-mono text-[10px] text-emerald-500 dark:text-emerald-400 uppercase font-semibold">Datos reales de ofertas</span>
+            </div>
+            <div id="p-roi-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-base">Ofertas Elegibles por Margen de Aceptación</h3>
+              <span id="p-match-avg" class="font-mono text-xs text-[var(--ink-2)] tabular">—</span>
+            </div>
+            <div id="p-match-list" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================== FOOTER MINIMALISTA ===================== -->
+  <footer class="relative z-10 border-t border-[var(--border-1)] py-8 px-4 sm:px-6 bg-[var(--bg-card)]">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--ink-3)]">
+      <div class="flex items-center gap-2">
+        <span class="h-2 w-2 rounded-sm bg-blue-500"></span>
+        <span class="font-display font-bold text-[var(--ink-1)]">Market Radar</span>
+        <span>· Inteligencia Laboral y Financiera TI · Chile, LATAM &amp; Global</span>
+      </div>
+      <span id="footer-meta" class="font-mono text-[11px] tabular">Contrato MarketSignal · 1 USD = 950 CLP</span>
+    </div>
+  </footer>
+
+  <!-- ===================== DRAWER LATERAL UNIVERSAL DE AUDITORÍA ===================== -->
+  <div id="drawer-bg" class="overlay-bg fixed inset-0 z-50 bg-black/55 backdrop-blur-[4px] flex justify-end">
+    <aside class="drawer-box w-full max-w-md h-full f-card p-6 overflow-y-auto flex flex-col justify-between">
+      <div>
+        <div class="flex items-start justify-between gap-3 pb-4 mb-5 border-b border-[var(--border-1)]">
+          <div>
+            <span id="d-badge" class="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-blue-500/10 text-blue-500 dark:text-blue-400 font-semibold">Auditoría</span>
+            <h3 id="d-title" class="font-display text-xl font-bold mt-1.5 leading-snug">Título</h3>
+            <p id="d-sub" class="font-mono text-xs text-[var(--ink-3)] mt-0.5">Subtítulo</p>
+          </div>
+          <button id="drawer-close" type="button" aria-label="Cerrar" class="h-8 w-8 rounded-lg f-subtle flex items-center justify-center text-sm cursor-pointer shrink-0">✕</button>
+        </div>
+        <div id="d-content" class="space-y-4"></div>
+      </div>
+
+      <div class="pt-4 mt-6 border-t border-[var(--border-1)] flex items-center justify-between font-mono text-[10px] text-[var(--ink-3)]">
+        <span id="d-footer-left">MarketSignal verificado</span>
+        <span class="text-emerald-500 dark:text-emerald-400 font-semibold">Auditable ✓</span>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===================== MODAL FICHA DE NEGOCIACIÓN SALARIAL ===================== -->
+  <div id="nego-bg" class="overlay-bg fixed inset-0 z-50 bg-black/60 backdrop-blur-[5px] flex items-center justify-center p-4">
+    <div class="w-full max-w-lg f-card rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-[var(--border-1)]">
+        <div>
+          <span class="font-mono text-[10px] uppercase text-emerald-500 dark:text-emerald-400 font-semibold">Respaldo Objetivo de Mercado</span>
+          <h3 class="font-display text-lg font-bold">Ficha de Negociación Salarial</h3>
+        </div>
+        <button id="nego-close" type="button" class="h-8 w-8 rounded-lg f-subtle flex items-center justify-center text-sm cursor-pointer">✕</button>
+      </div>
+
+      <pre id="nego-text" class="p-4 rounded-xl f-subtle font-mono text-xs whitespace-pre-wrap leading-relaxed text-[var(--ink-1)] max-h-72 overflow-y-auto"></pre>
+
+      <div class="flex items-center justify-between gap-3">
+        <span id="nego-copied" class="font-mono text-xs text-emerald-500 dark:text-emerald-400 opacity-0 transition-opacity">✓ Copiado al portapapeles</span>
+        <button id="nego-copy-btn" type="button" class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+          Copiar Ficha en 1 Clic
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL BUSCADOR UNIVERSAL (⌘K / CTRL+K) ===================== -->
+  <div id="cmdk-bg" class="overlay-bg fixed inset-0 z-50 bg-black/65 backdrop-blur-[6px] flex items-start justify-center pt-[12vh] p-4">
+    <div class="w-full max-w-xl f-glass rounded-2xl overflow-hidden flex flex-col max-h-[72vh]">
+      <div class="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--border-1)]">
+        <svg class="w-4 h-4 text-[var(--ink-3)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+        </svg>
+        <input id="cmdk-input" type="text" autocomplete="off"
+          placeholder="Buscar áreas, tecnologías, ofertas, inversión o despidos…"
+          class="flex-1 bg-transparent text-sm placeholder:text-[var(--ink-3)] focus:outline-none" />
+        <button id="cmdk-close" type="button" class="font-mono text-[10px] px-2 py-1 rounded-md f-subtle text-[var(--ink-3)] cursor-pointer">ESC</button>
+      </div>
+
+      <div id="cmdk-results" class="p-2 overflow-y-auto space-y-1 flex-1"></div>
+
+      <div class="px-4 py-2 border-t border-[var(--border-1)] flex items-center justify-between font-mono text-[10px] text-[var(--ink-3)]">
+        <span>↑ ↓ navegar · Enter abrir · Esc cerrar</span>
+        <span id="cmdk-meta">PostgreSQL en vivo</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST FLOTANTE SISTEMA ===================== -->
+  <div id="sys-toast" role="status" aria-live="polite"
+    class="sys-toast f-float fixed right-4 bottom-4 z-50 rounded-xl px-4 py-3 flex items-center gap-3 max-w-sm">
+    <span id="toast-dot" class="h-2 w-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toast-msg" class="text-xs font-medium leading-snug">Listo</span>
+    <button id="toast-logs-btn" type="button" class="hidden font-mono text-[10px] text-blue-500 dark:text-blue-400 font-semibold cursor-pointer shrink-0">Logs</button>
+    <button id="toast-close" type="button" aria-label="Cerrar" class="text-xs text-[var(--ink-3)] hover:text-[var(--ink-1)] cursor-pointer">✕</button>
+  </div>
+
+  <script src="/static/app.js?v=11"></script>
+</body>
+</html>

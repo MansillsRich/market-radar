@@ -1,0 +1,50 @@
+name: Daily Market Radar
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      days_back:
+        description: "Days back to extract"
+        required: false
+        default: "90"
+      skip_llm:
+        description: "Skip LLM news classification"
+        required: false
+        default: "false"
+        type: boolean
+
+jobs:
+  run-radar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Market Radar ELT pipeline
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OLLAMA_URL: ${{ secrets.OLLAMA_URL }}
+          OLLAMA_MODEL: ${{ secrets.OLLAMA_MODEL }}
+        run: |
+          DAYS_BACK="${{ github.event.inputs.days_back || '90' }}"
+          FLAGS="--days-back ${DAYS_BACK}"
+          if [ "${{ github.event.inputs.skip_llm }}" = "true" ] || [ -z "${OLLAMA_URL}" ]; then
+            FLAGS="${FLAGS} --skip-llm"
+          fi
+          python main.py ${FLAGS}
+
+      - name: Print 30-day trend report
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python main.py --report

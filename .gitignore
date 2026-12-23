@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Environment & secrets
+.env
+.env.local
+
+# Local caches & tooling
+.cache/
+.agent/
+.DS_Store
+*.log
+
+# Duplicate draft files
+frontend/design_reference.html.html

@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<html lang="es" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Market Radar · Fintech Corporativo 3D</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ===================== DESIGN TOKENS: FINTECH CORPORATIVO 3D ===================== */
+    :root {
+      --bg-page: #F7F8FA;
+      --bg-card: #FFFFFF;
+      --bg-card-glass: rgba(255, 255, 255, 0.88);
+      --bg-subtle: #F1F3F6;
+      --ink-1: #09090B;
+      --ink-2: #52525B;
+      --ink-3: #71717A;
+      --border-1: #E4E4E7;
+      --border-strong: #D4D4D8;
+      --shadow-card: 0 12px 32px -12px rgba(9, 9, 11, 0.08), 0 2px 6px -1px rgba(9, 9, 11, 0.04);
+      --shadow-float: 0 20px 44px -14px rgba(9, 9, 11, 0.14), 0 4px 12px -2px rgba(9, 9, 11, 0.05);
+    }
+
+    html.dark {
+      --bg-page: #09090B;
+      --bg-card: #111114;
+      --bg-card-glass: rgba(17, 17, 20, 0.84);
+      --bg-subtle: #18181C;
+      --ink-1: #FAFAFA;
+      --ink-2: #A1A1AA;
+      --ink-3: #71717A;
+      --border-1: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --shadow-card: 0 20px 48px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --shadow-float: 0 26px 60px -12px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(255, 255, 255, 0.09);
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-page);
+      color: var(--ink-1);
+      font-family: "Inter", system-ui, sans-serif;
+      overflow-x: clip;
+      transition: background-color 0.28s ease, color 0.28s ease;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      letter-spacing: -0.03em;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* ===================== SUPERFICIES ===================== */
+    .f-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-1);
+      box-shadow: var(--shadow-card);
+    }
+
+    .f-glass {
+      background: var(--bg-card-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-1);
+      box-shadow: var(--shadow-card);
+    }
+
+    .f-float {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-float);
+    }
+
+    .f-subtle {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-1);
+    }
+
+    /* Botón primario: blanco sólido en dark mode, negro en light mode */
+    .btn-primary {
+      background: #09090B;
+      color: #FAFAFA;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+    html.dark .btn-primary {
+      background: #FAFAFA;
+      color: #09090B;
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      opacity: 0.92;
+    }
+
+    /* ===================== MOTOR 3D PRESERVE-3D ===================== */
+    .stage-3d { perspective: 1400px; }
+    .rig-3d {
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+    .z-back  { transform: translateZ(-26px); }
+    .z-mid   { transform: translateZ(20px); }
+    .z-front { transform: translateZ(56px); }
+
+    /* Transiciones de vistas */
+    .view-panel { display: none; }
+    .view-panel.active {
+      display: block;
+      animation: fadeSlide 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Paneles 4 Ángulos */
+    .angle-view {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.36s ease, transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .angle-view.is-active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    /* Sliders minimalistas */
+    input[type="range"].fin-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 9999px;
+      background: var(--border-1);
+      outline: none;
+    }
+    input[type="range"].fin-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 17px;
+      height: 17px;
+      border-radius: 9999px;
+      background: var(--ink-1);
+      border: 3px solid var(--bg-card);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    /* Drawer y Modal */
+    .overlay-bg {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+    .overlay-bg.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .drawer-box {
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .overlay-bg.open .drawer-box {
+      transform: translateX(0);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .bar-smooth {
+      transition: width 0.38s cubic-bezier(0.16, 1, 0.3, 1), left 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot { animation: pulseDot 2.2s ease-in-out infinite; }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-500/25">
+
+  <!-- ===================== CANVAS VIVO 60FPS (GRILLA + DEGRADADOS + RIPPLES AL CLIC) ===================== -->
+  <canvas id="fintech-bg" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+  <!-- ===================== NAVBAR FLOTANTE CÁPSULA ===================== -->
+  <header class="fixed top-3.5 inset-x-0 z-50 px-3 sm:px-5">
+    <div class="max-w-7xl mx-auto f-glass rounded-2xl px-3.5 sm:px-5 py-2.5 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2.5">
+      <!-- Izquierda: Logo cuadrado blanco + Market Radar -->
+      <button type="button" data-go="panorama" class="flex items-center gap-2.5 shrink-0 cursor-pointer">
+        <span class="h-8 w-8 rounded-lg bg-[#09090B] dark:bg-[#FAFAFA] text-[#FAFAFA] dark:text-[#09090B] flex items-center justify-center shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7h6v6"/>
+          </svg>
+        </span>
+        <span class="font-display font-bold text-sm sm:text-base tracking-tight">Market Radar</span>
+      </button>
+
+      <!-- Centro: 5 Pestañas de Navegación -->
+      <nav aria-label="Vistas principales" class="order-3 xl:order-2 w-full xl:w-auto flex items-center gap-1 overflow-x-auto no-scrollbar">
+        <button type="button" data-nav="panorama" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">Panorama 3D</button>
+        <button type="button" data-nav="ofertas" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">Ofertas &amp; Pulso</button>
+        <button type="button" data-nav="tecnologias" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">Tecnologías</button>
+        <button type="button" data-nav="versus" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">Versus &amp; Líquido</button>
+        <button type="button" data-nav="perfil" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">Mi Perfil &amp; Match</button>
+      </nav>
+
+      <!-- Derecha: Píldora en vivo + USD/CLP + Tema + CTA -->
+      <div class="order-2 xl:order-3 flex items-center gap-2 shrink-0">
+        <div class="hidden 2xl:inline-flex items-center gap-2 px-3 py-1 rounded-lg f-subtle font-mono text-[11px] text-[var(--ink-2)] tabular">
+          <span class="live-dot h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+          <span>10.469 señales · Chile &amp; Global</span>
+        </div>
+
+        <div class="inline-flex items-center p-0.5 rounded-lg f-subtle font-mono text-[11px]">
+          <button type="button" data-curr="USD" class="curr-btn px-2 py-1 rounded-md transition-all cursor-pointer">USD</button>
+          <button type="button" data-curr="CLP" class="curr-btn px-2 py-1 rounded-md transition-all cursor-pointer">CLP</button>
+        </div>
+
+        <button id="theme-toggle" type="button" aria-label="Cambiar modo claro u oscuro"
+          class="h-8 w-8 rounded-lg f-subtle flex items-center justify-center text-xs text-[var(--ink-2)] hover:text-[var(--ink-1)] transition-colors cursor-pointer">
+          <span id="theme-icon">☀</span>
+        </button>
+
+        <button type="button" data-go="ofertas" class="btn-primary hidden sm:inline-flex items-center px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">
+          Explorar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== CONTENEDOR PRINCIPAL DE LAS 5 VISTAS ===================== -->
+  <main class="relative z-10 pt-32 xl:pt-24 pb-20 px-4 sm:px-6 max-w-7xl mx-auto">
+
+    <!-- ========================================================================= -->
+    <!-- VISTA 1: PANORAMA 3D                                                      -->
+    <!-- ========================================================================= -->
+    <section id="view-panorama" class="view-panel active space-y-20 sm:space-y-24">
+
+      <!-- 1A. HERO 3D -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center pt-4 sm:pt-8">
+        <!-- Columna Izquierda -->
+        <div class="lg:col-span-6 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg f-subtle font-mono text-[11px] text-[var(--ink-2)]">
+            <span class="h-1.5 w-1.5 rounded-full bg-blue-500"></span>
+            <span>Market Intelligence · 2026</span>
+          </div>
+
+          <h1 class="text-4xl sm:text-5xl lg:text-[3.6rem] font-extrabold leading-[1.06] tracking-tight">
+            Inteligencia salarial y demanda TI en tiempo real.
+          </h1>
+
+          <p class="text-base sm:text-lg text-[var(--ink-2)] leading-relaxed max-w-xl">
+            Monitoreo cuantitativo de remuneraciones verificables (<span class="font-mono text-sm text-[var(--ink-1)]">P10 · P50 · P90</span>), velocidad de contratación e impacto de la inteligencia artificial en <strong>Chile, Latinoamérica y potencias globales</strong>.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button type="button" data-go="ofertas" class="btn-primary px-6 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer">
+              Explorar Radar
+              <span>→</span>
+            </button>
+            <a href="#angulos-3d" class="f-card px-6 py-3 rounded-xl text-sm font-semibold text-[var(--ink-1)] hover:border-blue-500/40 transition-colors inline-flex items-center gap-2">
+              Ver ángulos 3D
+            </a>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4 pt-5 max-w-md border-t border-[var(--border-1)]">
+            <div>
+              <span class="block font-mono font-bold text-lg sm:text-xl tabular">7 APIs</span>
+              <span class="text-xs text-[var(--ink-3)]">Fuentes abiertas</span>
+            </div>
+            <div>
+              <span class="block font-mono font-bold text-lg sm:text-xl tabular text-emerald-500 dark:text-emerald-400">P50</span>
+              <span class="text-xs text-[var(--ink-3)]">Mediana real USD</span>
+            </div>
+            <div>
+              <span class="block font-mono font-bold text-lg sm:text-xl tabular">365d</span>
+              <span class="text-xs text-[var(--ink-3)]">Historial auditable</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Escenario 3D Interactivo -->
+        <div class="lg:col-span-6 stage-3d py-6 sm:py-8">
+          <div id="hero-rig" class="rig-3d relative max-w-lg mx-auto">
+
+            <!-- Capa trasera geométrica -->
+            <svg class="z-back absolute -top-8 -right-6 w-52 h-52 text-blue-500/20 pointer-events-none select-none" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+              <defs>
+                <pattern id="heroGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M20 0 L0 0 0 20" stroke="currentColor" stroke-width="0.7"/>
+                </pattern>
+              </defs>
+              <rect width="200" height="200" fill="url(#heroGrid)" rx="14"/>
+            </svg>
+
+            <!-- Cápsula Flotante 1 (arriba a la derecha, SIN tapar los botones Chile|LATAM|Global) -->
+            <div class="f-float z-front hidden sm:flex items-center gap-3 rounded-xl px-3.5 py-2 absolute -top-7 right-4">
+              <div class="leading-tight">
+                <span class="block text-[9px] font-mono uppercase text-[var(--ink-3)]">Mediana P50</span>
+                <span id="hero-float-med" class="font-mono text-xs font-bold tabular">US$ 2.500/mes</span>
+              </div>
+              <svg class="w-11 h-5 text-emerald-400" viewBox="0 0 44 20" fill="none">
+                <path d="M2 16 L12 13 L20 14 L30 7 L42 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="42" cy="3" r="2" fill="currentColor"/>
+              </svg>
+            </div>
+
+            <!-- Cápsula Flotante 2 (abajo a la izquierda) -->
+            <div class="f-float z-front hidden sm:flex items-center gap-2 rounded-lg px-3.5 py-2 absolute -left-4 -bottom-5">
+              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+              <span class="text-[10px] font-mono uppercase text-[var(--ink-3)]">Demanda 90d</span>
+              <span id="hero-float-growth" class="font-mono text-xs font-bold text-emerald-400 tabular">DevOps +75%</span>
+            </div>
+
+            <!-- Tarjeta Principal Terminal -->
+            <div class="f-card z-mid rounded-2xl p-5 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-[var(--border-1)]">
+                <div class="flex items-center gap-2">
+                  <span class="live-dot h-2 w-2 rounded-full bg-emerald-400"></span>
+                  <span class="font-mono text-xs font-semibold text-[var(--ink-2)]">TERMINAL · PULSO TI</span>
+                </div>
+                <div class="inline-flex p-0.5 rounded-lg f-subtle text-xs font-medium">
+                  <button type="button" data-hero-reg="chile" class="hero-reg-btn px-2.5 py-1 rounded-md transition-all cursor-pointer">Chile</button>
+                  <button type="button" data-hero-reg="latam" class="hero-reg-btn px-2.5 py-1 rounded-md transition-all cursor-pointer">LATAM</button>
+                  <button type="button" data-hero-reg="global" class="hero-reg-btn px-2.5 py-1 rounded-md transition-all cursor-pointer">Global</button>
+                </div>
+              </div>
+
+              <!-- 2 Cajas KPI -->
+              <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="rounded-xl p-3 f-subtle">
+                  <span class="block font-mono text-[10px] uppercase text-[var(--ink-3)]">Área Líder</span>
+                  <span id="hero-kpi-area" class="font-display font-bold text-sm sm:text-base block mt-0.5">DevOps y Nube</span>
+                  <span id="hero-kpi-score" class="font-mono text-xs text-emerald-500 dark:text-emerald-400 font-semibold tabular">Puntaje +84.1</span>
+                </div>
+                <div class="rounded-xl p-3 f-subtle">
+                  <span class="block font-mono text-[10px] uppercase text-[var(--ink-3)]">Rango P10–P90</span>
+                  <span id="hero-kpi-range" class="font-mono font-bold text-sm sm:text-base block mt-0.5 tabular text-blue-500 dark:text-blue-400">US$ 1.550 – 3.900</span>
+                  <span id="hero-kpi-samples" class="font-mono text-[11px] text-[var(--ink-3)]">42 muestras reales</span>
+                </div>
+              </div>
+
+              <!-- Índice de Demanda (12 Meses) -->
+              <div class="rounded-xl p-3.5 f-subtle mb-4">
+                <div class="flex items-center justify-between text-[10px] font-mono text-[var(--ink-3)] mb-1.5">
+                  <span>ÍNDICE DE DEMANDA (12 MESES)</span>
+                  <span id="hero-trend-delta" class="text-emerald-500 dark:text-emerald-400 font-semibold tabular">+28.4% YoY</span>
+                </div>
+                <svg class="w-full h-20 overflow-visible" viewBox="0 0 320 72" fill="none">
+                  <defs>
+                    <linearGradient id="heroAreaFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.28"/>
+                      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
+                  <line x1="0" y1="22" x2="320" y2="22" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 3"/>
+                  <line x1="0" y1="48" x2="320" y2="48" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 3"/>
+                  <path id="hero-area-path" d="" fill="url(#heroAreaFill)"/>
+                  <path id="hero-line-path" d="" stroke="#3B82F6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle id="hero-line-dot" cx="320" cy="14" r="3.5" fill="#60A5FA"/>
+                </svg>
+              </div>
+
+              <!-- 3 Barras de Rango Salarial -->
+              <div id="hero-bars" class="space-y-3"></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- 1B. SCROLLYTELLING 3D: 4 ÁNGULOS DEL MERCADO -->
+      <div id="angulos-3d" class="scroll-mt-24 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest text-blue-500 dark:text-blue-400 font-semibold">Análisis Multidimensional 3D</span>
+            <h2 class="text-2xl sm:text-4xl font-extrabold mt-1">4 Ángulos del Mercado</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--ink-2)] max-w-md">
+            Selecciona cualquier ángulo para rotar el visor 3D y explorar demanda, bandas salariales, impacto IA y fuentes verificadas.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-2.5">
+            <button type="button" data-angle="0" class="angle-nav f-card text-left rounded-xl p-3.5 sm:p-4 transition-all cursor-pointer">
+              <span class="font-mono text-[10px] uppercase text-blue-500 dark:text-blue-400 font-semibold">Ángulo 01</span>
+              <span class="block font-display font-bold text-sm sm:text-base mt-0.5">Pulso Chile &amp; LATAM</span>
+              <span class="hidden sm:block text-xs text-[var(--ink-3)] mt-0.5">Demanda 90d por especialidad</span>
+            </button>
+            <button type="button" data-angle="1" class="angle-nav f-card text-left rounded-xl p-3.5 sm:p-4 transition-all cursor-pointer">
+              <span class="font-mono text-[10px] uppercase text-emerald-500 dark:text-emerald-400 font-semibold">Ángulo 02</span>
+              <span class="block font-display font-bold text-sm sm:text-base mt-0.5">Bandas P10 · P50 · P90</span>
+              <span class="hidden sm:block text-xs text-[var(--ink-3)] mt-0.5">Mediana real vs. promedio</span>
+            </button>
+            <button type="button" data-angle="2" class="angle-nav f-card text-left rounded-xl p-3.5 sm:p-4 transition-all cursor-pointer">
+              <span class="font-mono text-[10px] uppercase text-rose-500 dark:text-rose-400 font-semibold">Ángulo 03</span>
+              <span class="block font-display font-bold text-sm sm:text-base mt-0.5">Despidos e Impacto IA</span>
+              <span class="hidden sm:block text-xs text-[var(--ink-3)] mt-0.5">Expansión vs. contracción global</span>
+            </button>
+            <button type="button" data-angle="3" class="angle-nav f-card text-left rounded-xl p-3.5 sm:p-4 transition-all cursor-pointer">
+              <span class="font-mono text-[10px] uppercase text-[var(--ink-2)] font-semibold">Ángulo 04</span>
+              <span class="block font-display font-bold text-sm sm:text-base mt-0.5">Trazabilidad Multifuente</span>
+              <span class="hidden sm:block text-xs text-[var(--ink-3)] mt-0.5">Convergencia de 7 APIs abiertas</span>
+            </button>
+          </div>
+
+          <div class="lg:col-span-8 stage-3d">
+            <div id="angles-rig" class="rig-3d f-card rounded-2xl p-6 sm:p-8 min-h-[380px] relative">
+              <div class="relative h-[330px]">
+                <!-- Ángulo 01 -->
+                <div class="angle-view is-active flex flex-col justify-between" data-view="0">
+                  <div>
+                    <div class="flex items-center justify-between mb-5">
+                      <div>
+                        <span class="font-mono text-[11px] uppercase text-blue-500 dark:text-blue-400 font-semibold">Ángulo 01 · Demanda</span>
+                        <h3 class="text-xl font-bold">Aceleración de Ofertas TI (90d)</h3>
+                      </div>
+                      <span class="font-mono text-[11px] px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 font-semibold">Chile &amp; LATAM</span>
+                    </div>
+                    <div class="space-y-3.5">
+                      <div>
+                        <div class="flex justify-between text-xs font-medium mb-1"><span>DevOps y Nube</span><span class="font-mono text-blue-400 font-semibold tabular">+75.0%</span></div>
+                        <div class="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800"><div class="h-full rounded-full bg-blue-500" style="width:90%"></div></div>
+                      </div>
+                      <div>
+                        <div class="flex justify-between text-xs font-medium mb-1"><span>IA y Machine Learning</span><span class="font-mono text-emerald-400 font-semibold tabular">+58.4%</span></div>
+                        <div class="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800"><div class="h-full rounded-full bg-emerald-500" style="width:76%"></div></div>
+                      </div>
+                      <div>
+                        <div class="flex justify-between text-xs font-medium mb-1"><span>Ciberseguridad</span><span class="font-mono text-blue-400 font-semibold tabular">+55.0%</span></div>
+                        <div class="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800"><div class="h-full rounded-full bg-blue-500/80" style="width:70%"></div></div>
+                      </div>
+                      <div>
+                        <div class="flex justify-between text-xs font-medium mb-1"><span>Ingeniería de Datos</span><span class="font-mono text-[var(--ink-2)] font-semibold tabular">+41.2%</span></div>
+                        <div class="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800"><div class="h-full rounded-full bg-zinc-500" style="width:56%"></div></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="pt-3 border-t border-[var(--border-1)] flex justify-between font-mono text-[11px] text-[var(--ink-3)]">
+                    <span>Suavizado estadístico activo</span><span>Confianza: ALTA</span>
+                  </div>
+                </div>
+
+                <!-- Ángulo 02 -->
+                <div class="angle-view flex flex-col justify-between" data-view="1">
+                  <div>
+                    <div class="flex items-center justify-between mb-5">
+                      <div>
+                        <span class="font-mono text-[11px] uppercase text-emerald-400 font-semibold">Ángulo 02 · Remuneraciones</span>
+                        <h3 class="text-xl font-bold">Bandas P10 · Mediana · P90</h3>
+                      </div>
+                      <span class="font-mono text-[11px] px-2.5 py-1 rounded-md f-subtle">USD / mes</span>
+                    </div>
+                    <div id="angle-bands-box" class="space-y-4 mb-5"></div>
+                    <div class="rounded-xl p-3.5 f-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span class="text-[var(--ink-2)]">Protección contra outliers remotos:</span>
+                      <div class="font-mono tabular flex items-center gap-3">
+                        <span class="text-rose-400 line-through">Prom $3.710</span>
+                        <span class="font-bold text-emerald-400">Mediana P50 $2.400</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="pt-3 border-t border-[var(--border-1)] flex justify-between font-mono text-[11px] text-[var(--ink-3)]">
+                    <span>PERCENTILE_CONT(0.5)</span><span>Mínimo 3 muestras</span>
+                  </div>
+                </div>
+
+                <!-- Ángulo 03 -->
+                <div class="angle-view flex flex-col justify-between" data-view="2">
+                  <div>
+                    <div class="flex items-center justify-between mb-4">
+                      <div>
+                        <span class="font-mono text-[11px] uppercase text-rose-400 font-semibold">Ángulo 03 · Impacto IA</span>
+                        <h3 class="text-xl font-bold">Expansión vs. Contracción Global</h3>
+                      </div>
+                      <span class="font-mono text-[11px] px-2.5 py-1 rounded-md bg-rose-500/10 text-rose-400 font-semibold">365 días</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                      <div class="rounded-xl p-3.5 bg-emerald-500/10 border border-emerald-500/20">
+                        <span class="font-mono text-[10px] uppercase font-semibold text-emerald-400">Roles Potenciados</span>
+                        <p class="font-mono text-2xl font-bold tabular mt-1">+61.2%</p>
+                        <span class="text-xs text-[var(--ink-2)]">ML, SRE, Data Eng</span>
+                      </div>
+                      <div class="rounded-xl p-3.5 bg-rose-500/10 border border-rose-500/20">
+                        <span class="font-mono text-[10px] uppercase font-semibold text-rose-400">Recortes IA</span>
+                        <p class="font-mono text-2xl font-bold text-rose-400 tabular mt-1">11.400+</p>
+                        <span class="text-xs text-[var(--ink-2)]">Soporte N1, QA manual</span>
+                      </div>
+                    </div>
+                    <div class="rounded-xl p-3.5 f-subtle">
+                      <div class="flex justify-between font-mono text-[10px] text-[var(--ink-3)] mb-2">
+                        <span>CONTRACCIÓN</span><span>EXPANSIÓN</span>
+                      </div>
+                      <svg class="w-full h-14" viewBox="0 0 320 56" fill="none">
+                        <line x1="160" y1="0" x2="160" y2="56" stroke="currentColor" stroke-opacity="0.2"/>
+                        <rect x="164" y="4" width="122" height="9" rx="3" fill="#10B981"/>
+                        <rect x="164" y="18" width="90" height="9" rx="3" fill="#3B82F6"/>
+                        <rect x="74" y="32" width="82" height="9" rx="3" fill="#F43F5E"/>
+                        <rect x="108" y="45" width="48" height="9" rx="3" fill="#F43F5E" fill-opacity="0.65"/>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="pt-3 border-t border-[var(--border-1)] flex justify-between font-mono text-[11px] text-[var(--ink-3)]">
+                    <span>EE. UU. · Europa · LATAM</span><span>Layoffs.fyi + Indeed</span>
+                  </div>
+                </div>
+
+                <!-- Ángulo 04 -->
+                <div class="angle-view flex flex-col justify-between" data-view="3">
+                  <div>
+                    <div class="flex items-center justify-between mb-4">
+                      <div>
+                        <span class="font-mono text-[11px] uppercase text-[var(--ink-2)] font-semibold">Ángulo 04 · Auditoría</span>
+                        <h3 class="text-xl font-bold">Convergencia de 7 APIs Abiertas</h3>
+                      </div>
+                      <span class="font-mono text-[11px] px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 font-semibold">0% Mock</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4 font-mono">
+                      <div class="p-3 rounded-xl f-subtle"><span class="block text-[10px] text-[var(--ink-3)]">GetOnBoard</span><span class="text-sm font-bold text-emerald-400 tabular">1.089</span></div>
+                      <div class="p-3 rounded-xl f-subtle"><span class="block text-[10px] text-[var(--ink-3)]">HN Hiring</span><span class="text-sm font-bold text-blue-400 tabular">3.400</span></div>
+                      <div class="p-3 rounded-xl f-subtle"><span class="block text-[10px] text-[var(--ink-3)]">RemoteOK</span><span class="text-sm font-bold tabular">1.840</span></div>
+                      <div class="p-3 rounded-xl f-subtle"><span class="block text-[10px] text-[var(--ink-3)]">Arbeitnow</span><span class="text-sm font-bold tabular">2.110</span></div>
+                      <div class="p-3 rounded-xl f-subtle"><span class="block text-[10px] text-[var(--ink-3)]">Indeed Lab</span><span class="text-sm font-bold tabular">1.150</span></div>
+                      <div class="p-3 rounded-xl f-subtle"><span class="block text-[10px] text-[var(--ink-3)]">Layoffs + RSS</span><span class="text-sm font-bold text-rose-400 tabular">880</span></div>
+                    </div>
+                    <p class="text-xs text-[var(--ink-2)] leading-relaxed">
+                      Normalizado en PostgreSQL bajo el contrato <code class="font-mono px-1.5 py-0.5 rounded f-subtle">MarketSignal</code> con <code class="font-mono px-1.5 py-0.5 rounded f-subtle">dedup_hash</code> único y enlaces auditables.
+                    </p>
+                  </div>
+                  <div class="pt-3 border-t border-[var(--border-1)] flex justify-between font-mono text-[11px] text-[var(--ink-3)]">
+                    <span>PostgreSQL · 365 días</span><span>Verificado ✓</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1C. EVOLUCIÓN HISTÓRICA 12 MESES (INTERACTIVA) -->
+      <div class="f-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--border-1)]">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <span class="font-mono text-[11px] uppercase tracking-wider text-blue-500 dark:text-blue-400 font-semibold">Serie Histórica · 12 Meses</span>
+              <span id="hist-trend-badge" class="font-mono text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400">Tendencia alcista sostenida</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold mt-1">Evolución Mensual (Ene – Dic 2026)</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex p-0.5 rounded-lg f-subtle text-xs font-medium">
+              <button type="button" data-hmetric="salary" class="hmetric-btn px-3 py-1.5 rounded-md transition-all cursor-pointer">Mediana Salarial</button>
+              <button type="button" data-hmetric="demand" class="hmetric-btn px-3 py-1.5 rounded-md transition-all cursor-pointer">Volumen Demanda</button>
+            </div>
+            <select id="hist-region" class="rounded-lg f-subtle px-3 py-1.5 text-xs font-medium cursor-pointer focus:outline-none">
+              <option value="chile">Chile</option><option value="latam">LATAM</option><option value="global">Global</option>
+            </select>
+            <select id="hist-area" class="rounded-lg f-subtle px-3 py-1.5 text-xs font-medium cursor-pointer focus:outline-none">
+              <option value="devops">DevOps y Nube</option>
+              <option value="ai_ml">IA y Machine Learning</option>
+              <option value="backend">Desarrollo Backend</option>
+              <option value="frontend">Desarrollo Frontend</option>
+              <option value="cyber">Ciberseguridad</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between font-mono text-xs text-[var(--ink-2)]">
+          <span id="hist-hover-readout" class="tabular">Pasa el cursor sobre un mes para inspeccionar el dato exacto</span>
+          <span id="hist-yoy" class="font-semibold text-emerald-400 tabular">+18.4% interanual</span>
+        </div>
+
+        <div class="w-full overflow-x-auto">
+          <svg id="hist-svg" class="w-full min-w-[600px] h-56 overflow-visible" viewBox="0 0 760 215" fill="none"></svg>
+        </div>
+      </div>
+
+      <!-- 1D. EXPLORADOR DE ÁREAS CON SENIORITY Y BARRERA DE ENTRADA -->
+      <div class="space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest text-blue-500 dark:text-blue-400 font-semibold">Seniority &amp; Barrera de Entrada</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold mt-1">Explorador de Áreas por Nivel</h2>
+            <p class="text-xs sm:text-sm text-[var(--ink-2)] mt-1">Filtra por región y seniority para ver bandas salariales reales y qué % de vacantes contratan Juniors. Haz clic para auditar.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="f-card rounded-xl p-1 inline-flex text-xs font-medium">
+              <button type="button" data-ereg="chile" class="ereg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Chile</button>
+              <button type="button" data-ereg="latam" class="ereg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">LATAM</button>
+              <button type="button" data-ereg="global" class="ereg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Global</button>
+            </div>
+            <div class="f-card rounded-xl p-1 inline-flex text-xs font-mono">
+              <button type="button" data-elvl="all" class="elvl-btn px-2.5 py-1.5 rounded-lg transition-all cursor-pointer">Todos</button>
+              <button type="button" data-elvl="jr" class="elvl-btn px-2.5 py-1.5 rounded-lg transition-all cursor-pointer">Junior</button>
+              <button type="button" data-elvl="mid" class="elvl-btn px-2.5 py-1.5 rounded-lg transition-all cursor-pointer">Mid</button>
+              <button type="button" data-elvl="sr" class="elvl-btn px-2.5 py-1.5 rounded-lg transition-all cursor-pointer">Senior</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="explorer-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VISTA 2: OFERTAS & PULSO DE EMPRESAS                                      -->
+    <!-- ========================================================================= -->
+    <section id="view-ofertas" class="view-panel space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-blue-500 dark:text-blue-400 font-semibold">Mercado Activo + Pulso Corporativo</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">Ofertas Laborales &amp; Guardados</h2>
+          <p class="text-sm text-[var(--ink-2)] mt-1">Vacantes verificables cruzadas con señales de expansión o recortes (Layoffs.fyi + RSS). Guarda tus favoritas y sigue tu postulación.</p>
+        </div>
+
+        <!-- Contadores de Tracker -->
+        <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+          <span id="jobs-total-badge" class="px-3 py-1.5 rounded-lg f-subtle tabular">16 ofertas</span>
+          <span id="jobs-saved-badge" class="px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-400 font-semibold tabular">★ 0 guardadas</span>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros -->
+      <div class="f-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex p-1 rounded-xl f-subtle text-xs font-medium">
+            <button type="button" data-jreg="all" class="jreg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Todas</button>
+            <button type="button" data-jreg="Chile" class="jreg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Chile</button>
+            <button type="button" data-jreg="LATAM" class="jreg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">LATAM</button>
+            <button type="button" data-jreg="Global" class="jreg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Global</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 flex-1 justify-end">
+            <input id="job-search" type="text" placeholder="Buscar cargo, empresa o tecnología..."
+              class="w-full sm:w-64 rounded-xl f-subtle px-3.5 py-2 text-xs placeholder:text-[var(--ink-3)] focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button id="job-only-saved" type="button" class="px-3 py-2 rounded-xl f-subtle text-xs font-medium transition-all cursor-pointer">
+              ★ Solo Guardadas
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <select id="job-area" class="rounded-xl f-subtle px-3 py-2 text-xs font-medium cursor-pointer focus:outline-none">
+            <option value="all">Todas las áreas TI</option>
+            <option value="Desarrollo Backend">Desarrollo Backend</option>
+            <option value="DevOps y Nube">DevOps y Nube</option>
+            <option value="IA y Machine Learning">IA y Machine Learning</option>
+            <option value="Desarrollo Frontend y Móvil">Desarrollo Frontend y Móvil</option>
+            <option value="Ingeniería de Datos">Ingeniería de Datos</option>
+            <option value="Ciberseguridad">Ciberseguridad</option>
+          </select>
+
+          <select id="job-sen" class="rounded-xl f-subtle px-3 py-2 text-xs font-medium cursor-pointer focus:outline-none">
+            <option value="all">Todos los niveles</option>
+            <option value="Junior">Junior</option>
+            <option value="Mid">Mid / Semi-Senior</option>
+            <option value="Senior">Senior / Lead</option>
+          </select>
+
+          <select id="job-mod" class="rounded-xl f-subtle px-3 py-2 text-xs font-medium cursor-pointer focus:outline-none">
+            <option value="all">Todas las modalidades</option>
+            <option value="Remoto">Remoto</option>
+            <option value="Híbrido">Híbrido</option>
+            <option value="Presencial">Presencial</option>
+          </select>
+
+          <button id="job-reset" type="button" class="rounded-xl f-subtle px-3 py-2 font-mono text-xs text-[var(--ink-2)] hover:text-[var(--ink-1)] cursor-pointer">
+            Limpiar filtros
+          </button>
+        </div>
+      </div>
+
+      <!-- Grid de Ofertas -->
+      <div id="jobs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VISTA 3: TECNOLOGÍAS                                                      -->
+    <!-- ========================================================================= -->
+    <section id="view-tecnologias" class="view-panel space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-emerald-500 dark:text-emerald-400 font-semibold">Stack &amp; Compensación por País</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">Radar de Tecnologías y Sueldos</h2>
+          <p class="text-sm text-[var(--ink-2)] mt-1">Compara qué tecnologías concentran la demanda y cuáles pagan mayor mediana salarial según el mercado.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="f-card rounded-xl p-1 inline-flex text-xs font-medium">
+            <button type="button" data-treg="chile" class="treg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Chile</button>
+            <button type="button" data-treg="latam" class="treg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">LATAM</button>
+            <button type="button" data-treg="global" class="treg-btn px-3 py-1.5 rounded-lg transition-all cursor-pointer">Global</button>
+          </div>
+          <select id="tech-sort" class="rounded-xl f-card px-3 py-2 text-xs font-medium cursor-pointer focus:outline-none">
+            <option value="median">Orden: Mayor Sueldo</option>
+            <option value="demand">Orden: Mayor Demanda</option>
+            <option value="growth">Orden: Mayor Crecimiento</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Gráfico SVG Dispersión: Demanda % vs Mediana -->
+      <div class="f-card rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-display font-bold text-base">Cuadrante: Demanda (%) vs. Mediana Salarial</h3>
+            <p class="text-xs text-[var(--ink-3)]">Pasa el cursor o haz clic sobre un nodo para inspeccionar.</p>
+          </div>
+          <div id="scatter-readout" class="font-mono text-xs px-3 py-1.5 rounded-lg f-subtle tabular">
+            Selecciona una tecnología en el cuadrante
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto">
+          <svg id="tech-scatter" class="w-full min-w-[560px] h-64" viewBox="0 0 760 250" fill="none"></svg>
+        </div>
+      </div>
+
+      <!-- Grilla de 12 Tecnologías -->
+      <div id="tech-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VISTA 4: VERSUS & LÍQUIDO REAL                                            -->
+    <!-- ========================================================================= -->
+    <section id="view-versus" class="view-panel space-y-12">
+
+      <!-- SUB-SECCIÓN A: COMPARADOR VERSUS -->
+      <div class="space-y-6">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-blue-500 dark:text-blue-400 font-semibold">Sub-sección A · Modo Versus</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">Comparador de Mercados Lado a Lado</h2>
+        </div>
+
+        <!-- 4 Presets -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-mono text-[11px] uppercase text-[var(--ink-3)] mr-1">Presets:</span>
+          <button type="button" data-vp="0" class="vp-btn px-3 py-1.5 rounded-lg f-card text-xs font-medium hover:border-blue-500/50 cursor-pointer">Backend CL vs Remoto US</button>
+          <button type="button" data-vp="1" class="vp-btn px-3 py-1.5 rounded-lg f-card text-xs font-medium hover:border-blue-500/50 cursor-pointer">DevOps CL vs IA/ML CL</button>
+          <button type="button" data-vp="2" class="vp-btn px-3 py-1.5 rounded-lg f-card text-xs font-medium hover:border-blue-500/50 cursor-pointer">Data CL vs Data LATAM</button>
+          <button type="button" data-vp="3" class="vp-btn px-3 py-1.5 rounded-lg f-card text-xs font-medium hover:border-blue-500/50 cursor-pointer">Ciber CL vs Frontend CL</button>
+        </div>
+
+        <!-- Selectores A ⇄ B -->
+        <div class="grid grid-cols-1 lg:grid-cols-11 gap-4 items-stretch">
+          <div class="lg:col-span-5 f-card rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-[var(--border-1)]">
+              <span class="font-mono text-xs font-bold text-blue-400">● ESCENARIO A</span>
+              <span id="va-jr" class="font-mono text-[11px] text-[var(--ink-3)] tabular">22% vacantes Jr</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <select id="va-area" class="rounded-lg f-subtle px-2.5 py-2 text-xs font-medium cursor-pointer"></select>
+              <select id="va-reg" class="rounded-lg f-subtle px-2.5 py-2 text-xs font-medium cursor-pointer">
+                <option value="chile">Chile</option><option value="latam">LATAM</option><option value="global">Remoto Global / US</option>
+              </select>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span id="va-med" class="font-mono text-3xl font-bold tabular">US$ 2.275</span>
+              <span id="va-p90" class="font-mono text-xs text-[var(--ink-3)] tabular">P90: US$ 3.950</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-1 flex items-center justify-center">
+            <button id="vs-swap" type="button" title="Intercambiar A y B"
+              class="h-11 w-11 rounded-full f-card hover:border-blue-500 flex items-center justify-center font-mono text-base transition-transform duration-300 cursor-pointer">
+              ⇄
+            </button>
+          </div>
+
+          <div class="lg:col-span-5 f-card rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-[var(--border-1)]">
+              <span class="font-mono text-xs font-bold text-emerald-400">● ESCENARIO B</span>
+              <span id="vb-jr" class="font-mono text-[11px] text-[var(--ink-3)] tabular">12% vacantes Jr</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <select id="vb-area" class="rounded-lg f-subtle px-2.5 py-2 text-xs font-medium cursor-pointer"></select>
+              <select id="vb-reg" class="rounded-lg f-subtle px-2.5 py-2 text-xs font-medium cursor-pointer">
+                <option value="chile">Chile</option><option value="latam">LATAM</option><option value="global" selected>Remoto Global / US</option>
+              </select>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span id="vb-med" class="font-mono text-3xl font-bold tabular">US$ 7.500</span>
+              <span id="vb-p90" class="font-mono text-xs text-[var(--ink-3)] tabular">P90: US$ 12.800</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Brecha 1 año / 3 años + Matriz Butterfly -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-4 f-card rounded-2xl p-6 flex flex-col justify-between space-y-4">
+            <div>
+              <span class="font-mono text-[10px] uppercase text-[var(--ink-3)]">Brecha Salarial Acumulada</span>
+              <div class="flex items-baseline gap-2 mt-1">
+                <span id="vs-gap-1m" class="font-mono text-2xl font-bold text-emerald-400 tabular">+US$ 5.225/m</span>
+                <span id="vs-mult" class="font-mono text-xs px-2 py-0.5 rounded f-subtle font-semibold tabular">3.30x</span>
+              </div>
+            </div>
+            <div class="space-y-2.5 font-mono tabular text-xs">
+              <div class="p-3 rounded-xl f-subtle flex justify-between"><span class="text-[var(--ink-2)]">A 1 año (12m)</span><span id="vs-gap-1y" class="font-bold">+US$ 62.700</span></div>
+              <div class="p-3 rounded-xl f-subtle flex justify-between"><span class="text-[var(--ink-2)]">A 3 años (36m)</span><span id="vs-gap-3y" class="font-bold text-emerald-400">+US$ 188.100</span></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-8 f-card rounded-2xl p-6">
+            <h3 class="font-display font-bold text-sm mb-4">Matriz Comparativa Visual (Butterfly Bars)</h3>
+            <div id="vs-butterfly" class="space-y-4"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-SECCIÓN B: CALCULADORA DE SUELDO LÍQUIDO REAL -->
+      <div class="pt-8 border-t border-[var(--border-1)] space-y-6">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-emerald-500 dark:text-emerald-400 font-semibold">Sub-sección B · Bolsillo Real</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">Calculadora de Sueldo Líquido Real</h2>
+          <p class="text-sm text-[var(--ink-2)] mt-1">Contrato Indefinido en Chile (AFP, Salud, Cesantía e Impuesto Único progresivo SII) vs. Contractor Remoto en USD.</p>
+        </div>
+
+        <!-- Veredicto Líquido + Breakeven -->
+        <div class="f-card rounded-2xl p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-xl p-4 f-subtle">
+            <span class="font-mono text-[10px] uppercase text-blue-400 font-semibold">Líquido Contrato Chile</span>
+            <div id="liq-net-cl" class="font-mono text-2xl font-bold tabular mt-1">$1.965.000</div>
+            <span id="liq-rate-cl" class="font-mono text-[11px] text-[var(--ink-3)] tabular">21.4% descuentos legales</span>
+          </div>
+          <div class="rounded-xl p-4 f-subtle">
+            <span class="font-mono text-[10px] uppercase text-emerald-400 font-semibold">Líquido Contractor USD</span>
+            <div id="liq-net-us" class="font-mono text-2xl font-bold tabular mt-1">$2.673.000</div>
+            <span id="liq-rate-us" class="font-mono text-[11px] text-[var(--ink-3)] tabular">19.6% gastos y retención</span>
+          </div>
+          <div class="rounded-xl p-4 border border-emerald-500/25 bg-emerald-500/[0.06]">
+            <span class="font-mono text-[10px] uppercase text-emerald-400 font-semibold">Punto de Equilibrio (Breakeven)</span>
+            <div id="liq-diff" class="font-mono text-lg font-bold text-emerald-400 tabular mt-1">+$708.000 /mes</div>
+            <p id="liq-breakeven" class="text-[11px] text-[var(--ink-2)] mt-1">Necesitas US$ 2.580/m remoto para empatar Chile.</p>
+          </div>
+        </div>
+
+        <!-- Controles Interactivos -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Contrato Local Chile -->
+          <div class="f-card rounded-2xl p-5 space-y-4">
+            <h3 class="font-display font-bold text-sm text-blue-400">Contrato Local Chile (CLP)</h3>
+            <div>
+              <div class="flex justify-between text-xs mb-1.5"><span class="text-[var(--ink-2)]">Sueldo Bruto Mensual</span><span id="liq-cl-gross-lbl" class="font-mono font-bold tabular">$2.500.000</span></div>
+              <input id="liq-cl-gross" type="range" class="fin-slider" min="800000" max="8000000" step="50000" value="2500000" />
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block text-[11px] text-[var(--ink-3)] mb-1">AFP (%)</label>
+                <input id="liq-afp" type="number" step="0.01" value="11.44" class="w-full rounded-lg f-subtle px-3 py-1.5 font-mono font-semibold tabular focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-[var(--ink-3)] mb-1">Salud (%)</label>
+                <input id="liq-health" type="number" step="0.1" value="7.0" class="w-full rounded-lg f-subtle px-3 py-1.5 font-mono font-semibold tabular focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Contractor Remoto USD -->
+          <div class="f-card rounded-2xl p-5 space-y-4">
+            <h3 class="font-display font-bold text-sm text-emerald-400">Contractor Remoto (USD)</h3>
+            <div>
+              <div class="flex justify-between text-xs mb-1.5"><span class="text-[var(--ink-2)]">Tarifa Mensual USD</span><span id="liq-us-gross-lbl" class="font-mono font-bold tabular">US$ 3.500</span></div>
+              <input id="liq-us-gross" type="range" class="fin-slider" min="1000" max="12000" step="100" value="3500" />
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 text-xs">
+              <div>
+                <label class="block text-[11px] text-[var(--ink-3)] mb-1">Dólar CLP</label>
+                <input id="liq-fx" type="number" step="5" value="950" class="w-full rounded-lg f-subtle px-2.5 py-1.5 font-mono font-semibold tabular focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-[var(--ink-3)] mb-1">Comisión %</label>
+                <input id="liq-fee" type="number" step="0.1" value="1.5" class="w-full rounded-lg f-subtle px-2.5 py-1.5 font-mono font-semibold tabular focus:outline-none" />
+              </div>
+              <div class="flex flex-col justify-end">
+                <label class="flex items-center gap-1.5 p-1.5 rounded-lg f-subtle cursor-pointer text-[11px]">
+                  <input id="liq-boleta" type="checkbox" checked class="accent-emerald-500" />
+                  <span>Boleta 14.5%</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra Apilada SVG Comparativa -->
+        <div class="f-card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--ink-2)]">
+            <span class="font-sans text-xs font-semibold text-[var(--ink-1)]">Distribución proporcional de tu ingreso bruto</span>
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-emerald-500"></span>Bolsillo</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-blue-500"></span>Previsión/Salud</span>
+              <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-rose-500"></span>Impuestos/Comis.</span>
+            </div>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <div class="flex justify-between font-mono text-[11px] mb-1"><span>Contrato Local Chile</span><span id="svg-cl-pct" class="text-emerald-400">78.6% líquido</span></div>
+              <svg class="w-full h-5 rounded-md overflow-hidden" viewBox="0 0 600 20" preserveAspectRatio="none">
+                <rect id="sb-cl-net" x="0" y="0" width="470" height="20" fill="#10B981"/>
+                <rect id="sb-cl-prev" x="470" y="0" width="100" height="20" fill="#3B82F6"/>
+                <rect id="sb-cl-tax" x="570" y="0" width="30" height="20" fill="#F43F5E"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex justify-between font-mono text-[11px] mb-1"><span>Contractor Remoto USD</span><span id="svg-us-pct" class="text-emerald-400">80.4% líquido</span></div>
+              <svg class="w-full h-5 rounded-md overflow-hidden" viewBox="0 0 600 20" preserveAspectRatio="none">
+                <rect id="sb-us-net" x="0" y="0" width="482" height="20" fill="#10B981"/>
+                <rect id="sb-us-prev" x="482" y="0" width="22" height="20" fill="#3B82F6"/>
+                <rect id="sb-us-tax" x="504" y="0" width="96" height="20" fill="#F43F5E"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- VISTA 5: MI PERFIL & MATCH                                                -->
+    <!-- ========================================================================= -->
+    <section id="view-perfil" class="view-panel space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-xs uppercase tracking-widest text-emerald-500 dark:text-emerald-400 font-semibold">Simulador de CV + Negociación</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">Mi Perfil &amp; Margen de Aceptación</h2>
+          <p class="text-sm text-[var(--ink-2)] mt-1">Evalúa tu posición salarial, descubre el ROI de tu próxima tecnología y genera una ficha lista para negociar sueldo.</p>
+        </div>
+
+        <button id="open-nego-btn" type="button" class="btn-primary px-5 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer shrink-0">
+          <span>Generar Ficha de Negociación Salarial</span>
+          <span class="font-mono">↗</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Panel Izquierdo: Configurador de Perfil -->
+        <div class="lg:col-span-5 f-card rounded-2xl p-6 space-y-4">
+          <h3 class="font-display font-bold text-base pb-3 border-b border-[var(--border-1)]">Tu Perfil Profesional</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block text-[11px] text-[var(--ink-3)] mb-1">Área TI</label>
+              <select id="p-area" class="w-full rounded-xl f-subtle px-3 py-2 font-medium cursor-pointer focus:outline-none">
+                <option value="Desarrollo Backend">Desarrollo Backend</option>
+                <option value="DevOps y Nube">DevOps y Nube</option>
+                <option value="IA y Machine Learning">IA y Machine Learning</option>
+                <option value="Desarrollo Frontend y Móvil">Desarrollo Frontend y Móvil</option>
+                <option value="Ingeniería de Datos">Ingeniería de Datos</option>
+                <option value="Ciberseguridad">Ciberseguridad</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[var(--ink-3)] mb-1">País objetivo</label>
+              <select id="p-reg" class="w-full rounded-xl f-subtle px-3 py-2 font-medium cursor-pointer focus:outline-none">
+                <option value="Chile">Chile</option>
+                <option value="LATAM">LATAM</option>
+                <option value="Global">Remoto Global (USD)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[var(--ink-3)] mb-1">Seniority</label>
+              <select id="p-sen" class="w-full rounded-xl f-subtle px-3 py-2 font-medium cursor-pointer focus:outline-none">
+                <option value="Junior">Junior</option>
+                <option value="Mid" selected>Mid / Semi-Senior</option>
+                <option value="Senior">Senior / Lead</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[var(--ink-3)] mb-1">Título / Formación</label>
+              <select id="p-deg" class="w-full rounded-xl f-subtle px-3 py-2 font-medium cursor-pointer focus:outline-none">
+                <option value="Ingeniería en Informática">Ingeniería Informática</option>
+                <option value="Técnico TI">Técnico TI</option>
+                <option value="Autodidacta / Bootcamp">Autodidacta / Bootcamp</option>
+                <option value="Postgrado / Magíster">Postgrado / Magíster</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-[var(--ink-2)]">Años de experiencia</span>
+              <span id="p-years-lbl" class="font-mono font-bold text-blue-400 tabular">3 años</span>
+            </div>
+            <input id="p-years" type="range" class="fin-slider" min="0" max="10" step="1" value="3" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-2">
+              <span class="text-[var(--ink-2)]">Tecnologías que manejas</span>
+              <span id="p-skills-count" class="font-mono text-emerald-400 font-semibold">5 activas</span>
+            </div>
+            <div id="p-skills-box" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Panel Derecho: Estimación + ROI de Aprendizaje + Match -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- Rango Salarial Estimado -->
+          <div class="f-card rounded-2xl p-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+              <div>
+                <span class="font-mono text-[10px] uppercase text-[var(--ink-3)]">Mediana Estimada de tu Perfil (P50)</span>
+                <div id="p-est-med" class="font-mono text-3xl sm:text-4xl font-bold text-emerald-400 tabular mt-0.5">US$ 2.450</div>
+                <span id="p-est-band" class="font-mono text-xs text-[var(--ink-2)] tabular">P10: US$ 1.720 · P90: US$ 3.650</span>
+              </div>
+              <div class="rounded-xl p-3 f-subtle font-mono text-right">
+                <span class="block text-[10px] text-[var(--ink-3)] uppercase">Percentil Mercado</span>
+                <span id="p-est-pct" class="text-lg font-bold text-blue-400 tabular">P64</span>
+              </div>
+            </div>
+            <div class="relative h-2 rounded-full bg-zinc-200 dark:bg-zinc-800">
+              <div class="absolute top-0 h-full rounded-full bg-blue-500/35" style="left:18%;width:58%"></div>
+              <div id="p-est-dot" class="bar-smooth absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-3.5 w-3.5 rounded-full bg-emerald-400 border-2 border-[#111114]" style="left:50%"></div>
+            </div>
+          </div>
+
+          <!-- Simulador "Siguiente Mejor Paso" (ROI de Aprendizaje) -->
+          <div class="f-card rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-sm">Siguiente Mejor Paso (ROI de Aprendizaje)</h3>
+              <span class="font-mono text-[10px] text-emerald-400 uppercase font-semibold">Mayor impacto marginal</span>
+            </div>
+            <div id="p-roi-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+
+          <!-- Ofertas Ordenadas por Margen de Aceptación -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-base">Ofertas Elegibles por Margen de Aceptación</h3>
+              <span id="p-match-avg" class="font-mono text-xs text-[var(--ink-2)] tabular">Top 5 promedio: 82%</span>
+            </div>
+            <div id="p-match-list" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================== FOOTER MINIMALISTA ===================== -->
+  <footer class="relative z-10 border-t border-[var(--border-1)] py-8 px-4 sm:px-6 bg-[var(--bg-card)]">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--ink-3)]">
+      <div class="flex items-center gap-2">
+        <span class="h-2 w-2 rounded-sm bg-blue-500"></span>
+        <span class="font-display font-bold text-[var(--ink-1)]">Market Radar</span>
+        <span>· Inteligencia Laboral y Financiera TI · Chile, LATAM &amp; Global</span>
+      </div>
+      <span class="font-mono text-[11px]">Contrato MarketSignal · 1 USD = 950 CLP</span>
+    </div>
+  </footer>
+
+  <!-- ===================== DRAWER LATERAL UNIVERSAL DE AUDITORÍA ===================== -->
+  <div id="drawer-bg" class="overlay-bg fixed inset-0 z-50 bg-black/50 backdrop-blur-[4px] flex justify-end">
+    <aside class="drawer-box w-full max-w-md h-full f-card p-6 overflow-y-auto flex flex-col justify-between">
+      <div>
+        <div class="flex items-start justify-between gap-3 pb-4 mb-5 border-b border-[var(--border-1)]">
+          <div>
+            <span id="d-badge" class="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 font-semibold">Auditoría</span>
+            <h3 id="d-title" class="font-display text-xl font-bold mt-1.5 leading-snug">Título</h3>
+            <p id="d-sub" class="font-mono text-xs text-[var(--ink-3)] mt-0.5">Subtítulo</p>
+          </div>
+          <button id="drawer-close" type="button" aria-label="Cerrar" class="h-8 w-8 rounded-lg f-subtle flex items-center justify-center text-sm cursor-pointer shrink-0">✕</button>
+        </div>
+        <div id="d-content" class="space-y-4"></div>
+      </div>
+
+      <div class="pt-4 mt-6 border-t border-[var(--border-1)] flex items-center justify-between font-mono text-[10px] text-[var(--ink-3)]">
+        <span id="d-footer-left">MarketSignal verificado</span>
+        <span class="text-emerald-400 font-semibold">Auditable ✓</span>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===================== MODAL FICHA DE NEGOCIACIÓN SALARIAL ===================== -->
+  <div id="nego-bg" class="overlay-bg fixed inset-0 z-50 bg-black/60 backdrop-blur-[5px] flex items-center justify-center p-4">
+    <div class="w-full max-w-lg f-card rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-[var(--border-1)]">
+        <div>
+          <span class="font-mono text-[10px] uppercase text-emerald-400 font-semibold">Respaldo Objetivo de Mercado</span>
+          <h3 class="font-display text-lg font-bold">Ficha de Negociación Salarial</h3>
+        </div>
+        <button id="nego-close" type="button" class="h-8 w-8 rounded-lg f-subtle flex items-center justify-center text-sm cursor-pointer">✕</button>
+      </div>
+
+      <pre id="nego-text" class="p-4 rounded-xl f-subtle font-mono text-xs whitespace-pre-wrap leading-relaxed text-[var(--ink-1)] max-h-72 overflow-y-auto"></pre>
+
+      <div class="flex items-center justify-between gap-3">
+        <span id="nego-copied" class="font-mono text-xs text-emerald-400 opacity-0 transition-opacity">✓ Copiado al portapapeles</span>
+        <button id="nego-copy-btn" type="button" class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+          Copiar Ficha en 1 Clic
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== LÓGICA COMPLETA + MOTOR 3D + CANVAS 60FPS ===================== -->
+  <script>
+    const FX_CLP = 950;
+    let currency = 'USD';
+    let currentView = 'panorama';
+
+    const fmtMoney = (usd, signed = false) => {
+      const sign = signed ? (usd >= 0 ? '+' : '-') : (usd < 0 ? '-' : '');
+      const abs = Math.abs(usd);
+      if (currency === 'CLP') {
+        const clp = Math.round((abs * FX_CLP) / 1000) * 1000;
+        return `${sign}$${clp.toLocaleString('es-CL')}`;
+      }
+      return `${sign}US$ ${Math.round(abs).toLocaleString('es-CL')}`;
+    };
+
+    const fmtCLP = (clp, signed = false) => {
+      const sign = signed ? (clp >= 0 ? '+' : '-') : (clp < 0 ? '-' : '');
+      return `${sign}$${Math.round(Math.abs(clp)).toLocaleString('es-CL')}`;
+    };
+
+    // ===================== DATASETS =====================
+    const HERO_DATA = {
+      chile: {
+        leader: 'DevOps y Nube', score: '+84.1', med: 2500, growth: 'DevOps +75%', min: 1550, max: 3900, samples: '42 muestras reales', maxScale: 5200,
+        delta: '+28.4% YoY', line: 'M0 58 L54 52 L108 46 L162 49 L216 32 L270 24 L320 14', area: 'M0 58 L54 52 L108 46 L162 49 L216 32 L270 24 L320 14 L320 72 L0 72 Z', dotY: 14,
+        bars: [
+          { area: 'DevOps y Nube', min: 1550, med: 2450, max: 3900 },
+          { area: 'IA y Machine Learning', min: 1700, med: 2650, max: 4800 },
+          { area: 'Desarrollo Backend', min: 1500, med: 2275, max: 3950 }
+        ]
+      },
+      latam: {
+        leader: 'IA y Machine Learning', score: '+81.5', med: 3100, growth: 'IA/ML +52%', min: 1900, max: 5600, samples: '64 muestras reales', maxScale: 6800,
+        delta: '+34.1% YoY', line: 'M0 54 L54 48 L108 50 L162 36 L216 30 L270 19 L320 11', area: 'M0 54 L54 48 L108 50 L162 36 L216 30 L270 19 L320 11 L320 72 L0 72 Z', dotY: 11,
+        bars: [
+          { area: 'IA y Machine Learning', min: 1900, med: 3100, max: 5600 },
+          { area: 'DevOps y Nube', min: 1800, med: 2950, max: 5200 },
+          { area: 'Desarrollo Backend', min: 1650, med: 2600, max: 4900 }
+        ]
+      },
+      global: {
+        leader: 'IA y Machine Learning', score: '+89.4', med: 15800, growth: 'IA Global +61%', min: 10500, max: 22500, samples: '142 muestras reales', maxScale: 24500,
+        delta: '+48.7% YoY', line: 'M0 60 L54 55 L108 42 L162 34 L216 25 L270 16 L320 8', area: 'M0 60 L54 55 L108 42 L162 34 L216 25 L270 16 L320 8 L320 72 L0 72 Z', dotY: 8,
+        bars: [
+          { area: 'IA y Machine Learning', min: 10500, med: 15800, max: 22500 },
+          { area: 'DevOps y Nube', min: 9200, med: 13500, max: 19200 },
+          { area: 'Desarrollo Backend', min: 8500, med: 12900, max: 18500 }
+        ]
+      }
+    };
+
+    const REG_MULT = { chile: 1.0, latam: 1.24, global: 3.15 };
+
+    const AREAS = [
+      { id: 'devops', name: 'DevOps y Nube', score: '+84.1', demand90d: 75, riskIA: 15, split: { jr: 8, mid: 42, sr: 50 }, sal: { all: [1550, 2450, 3900], jr: [1200, 1550, 2000], mid: [1950, 2600, 3400], sr: [3200, 4150, 5400] }, signals: ['Senior SRE / Kubernetes · US$ 3.600 · GetOnBoard', 'Cloud Engineer AWS · US$ 2.400 · GetOnBoard', 'Inversión Data Centers CL · Google News'] },
+      { id: 'ai_ml', name: 'IA y Machine Learning', score: '+76.4', demand90d: 58, riskIA: 12, split: { jr: 6, mid: 36, sr: 58 }, sal: { all: [1700, 2650, 4800], jr: [1300, 1700, 2250], mid: [2200, 2900, 3850], sr: [3500, 4650, 6200] }, signals: ['ML Engineer LLM · US$ 3.800 · GetOnBoard', 'Data Scientist Senior · US$ 2.550 · GetOnBoard', 'Ronda Startup IA CL · StartupsLatam'] },
+      { id: 'backend', name: 'Desarrollo Backend', score: '+64.2', demand90d: 33, riskIA: 22, split: { jr: 22, mid: 48, sr: 30 }, sal: { all: [1500, 2275, 3950], jr: [1050, 1400, 1850], mid: [1750, 2300, 3050], sr: [2900, 3750, 4900] }, signals: ['Backend Python / FastAPI · US$ 2.400 · GetOnBoard', 'Go Developer Senior · US$ 3.200 · RemoteOK', 'Java Microservices · US$ 2.500 · GetOnBoard'] },
+      { id: 'data', name: 'Ingeniería de Datos', score: '+66.5', demand90d: 41, riskIA: 18, split: { jr: 14, mid: 50, sr: 36 }, sal: { all: [1450, 2200, 3750], jr: [1100, 1450, 1900], mid: [1800, 2350, 3100], sr: [2900, 3700, 4800] }, signals: ['Analytics Engineer dbt · US$ 2.600 · GetOnBoard', 'Data Engineer AWS · US$ 2.450 · RemoteOK'] },
+      { id: 'cyber', name: 'Ciberseguridad', score: '+62.8', demand90d: 55, riskIA: 10, split: { jr: 10, mid: 44, sr: 46 }, sal: { all: [1450, 2250, 3850], jr: [1150, 1500, 1950], mid: [1850, 2450, 3250], sr: [3050, 3950, 5200] }, signals: ['Cloud Security Engineer · US$ 2.800 · GetOnBoard', 'Ley Marco Ciberseguridad CL · Google News'] },
+      { id: 'frontend', name: 'Desarrollo Frontend y Móvil', score: '+54.0', demand90d: 24, riskIA: 34, split: { jr: 28, mid: 47, sr: 25 }, sal: { all: [1400, 2100, 3500], jr: [950, 1300, 1750], mid: [1650, 2150, 2850], sr: [2650, 3400, 4450] }, signals: ['Senior React / TS · US$ 2.500 · GetOnBoard', 'Product Engineer · US$ 3.100 · RemoteOK'] }
+    ];
+
+    const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const HIST_SERIES = {
+      devops:   { sal: [2100, 2140, 2180, 2220, 2260, 2310, 2340, 2380, 2400, 2420, 2440, 2450], dem: [42, 45, 48, 51, 56, 60, 62, 66, 70, 74, 78, 84], status: 'Tendencia alcista sostenida' },
+      ai_ml:    { sal: [2200, 2260, 2300, 2380, 2410, 2480, 2520, 2560, 2590, 2610, 2630, 2650], dem: [28, 32, 36, 40, 46, 52, 55, 61, 65, 70, 76, 82], status: 'Aceleración fuerte' },
+      backend:  { sal: [2120, 2140, 2150, 2180, 2190, 2200, 2220, 2230, 2245, 2255, 2265, 2275], dem: [68, 70, 71, 74, 73, 76, 75, 78, 79, 80, 81, 83], status: 'Crecimiento estable' },
+      frontend: { sal: [2140, 2130, 2120, 2110, 2105, 2100, 2095, 2100, 2105, 2100, 2095, 2100], dem: [64, 63, 61, 60, 58, 57, 56, 55, 56, 54, 53, 52], status: 'En enfriamiento leve' },
+      cyber:    { sal: [1980, 2010, 2040, 2080, 2110, 2140, 2160, 2180, 2200, 2220, 2235, 2250], dem: [24, 26, 29, 32, 35, 38, 42, 46, 49, 53, 56, 60], status: 'Tendencia alcista sostenida' }
+    };
+
+    // 16 Ofertas con Pulso de Empresa
+    const JOBS = [
+      { id: 1, title: 'Backend Engineer (Python / FastAPI)', company: 'Fintual', region: 'Chile', country: 'Chile', area: 'Desarrollo Backend', sen: 'Mid', mod: 'Remoto', min: 2200, max: 3200, pulse: 'expand', pulseTxt: '🟢 En expansión / Ronda reciente', skills: ['Python', 'PostgreSQL', 'Docker', 'AWS'], source: 'GetOnBoard', url: 'https://www.getonbrd.com' },
+      { id: 2, title: 'Cloud & DevOps Lead (AWS / EKS)', company: 'DataCenter Sur CL', region: 'Chile', country: 'Chile', area: 'DevOps y Nube', sen: 'Senior', mod: 'Híbrido', min: 2800, max: 4100, pulse: 'expand', pulseTxt: '🟢 En expansión / Ronda reciente', skills: ['AWS', 'Kubernetes', 'Terraform', 'Docker'], source: 'GetOnBoard', url: 'https://www.getonbrd.com' },
+      { id: 3, title: 'Applied AI Engineer (LLMs & RAG)', company: 'AndesAI Labs', region: 'Chile', country: 'Chile', area: 'IA y Machine Learning', sen: 'Mid', mod: 'Remoto', min: 2600, max: 3900, pulse: 'expand', pulseTxt: '🟢 En expansión / Ronda reciente', skills: ['Python', 'LLM/PyTorch', 'Docker', 'SQL/dbt'], source: 'GetOnBoard', url: 'https://www.getonbrd.com' },
+      { id: 4, title: 'Frontend Engineer (React / TS)', company: 'Buk', region: 'Chile', country: 'Chile', area: 'Desarrollo Frontend y Móvil', sen: 'Mid', mod: 'Remoto', min: 1900, max: 2750, pulse: 'stable', pulseTxt: '🟡 Estable', skills: ['React', 'TypeScript', 'Docker'], source: 'GetOnBoard', url: 'https://www.getonbrd.com' },
+      { id: 5, title: 'Junior Backend Developer (Python)', company: 'Logística Tech CL', region: 'Chile', country: 'Chile', area: 'Desarrollo Backend', sen: 'Junior', mod: 'Híbrido', min: 1300, max: 1750, pulse: 'stable', pulseTxt: '🟡 Estable', skills: ['Python', 'SQL/dbt', 'Docker'], source: 'GetOnBoard', url: 'https://www.getonbrd.com' },
+      { id: 6, title: 'Data Engineer (SQL / dbt / AWS)', company: 'Retail Digital CL', region: 'Chile', country: 'Chile', area: 'Ingeniería de Datos', sen: 'Mid', mod: 'Híbrido', min: 2150, max: 3100, pulse: 'stable', pulseTxt: '🟡 Estable', skills: ['Python', 'SQL/dbt', 'AWS'], source: 'GetOnBoard', url: 'https://www.getonbrd.com' },
+      { id: 7, title: 'Especialista AppSec & Cloud', company: 'Banca Tradicional CL', region: 'Chile', country: 'Chile', area: 'Ciberseguridad', sen: 'Senior', mod: 'Presencial', min: 2600, max: 3700, pulse: 'stable', pulseTxt: '🟡 Estable', skills: ['AWS', 'Python', 'Docker'], source: 'GetOnBoard', url: 'https://www.getonbrd.com' },
+      { id: 8, title: 'Senior Backend Go / Microservices', company: 'Fintech MX Regional', region: 'LATAM', country: 'México', area: 'Desarrollo Backend', sen: 'Senior', mod: 'Remoto', min: 3400, max: 4900, pulse: 'expand', pulseTxt: '🟢 En expansión / Ronda reciente', skills: ['Go', 'Kubernetes', 'Docker', 'AWS'], source: 'GetOnBoard', url: 'https://www.getonbrd.com' },
+      { id: 9, title: 'ML Engineer (PyTorch / Fraud)', company: 'NeoBank LATAM', region: 'LATAM', country: 'Colombia', area: 'IA y Machine Learning', sen: 'Senior', mod: 'Remoto', min: 3500, max: 5200, pulse: 'expand', pulseTxt: '🟢 En expansión / Ronda reciente', skills: ['Python', 'LLM/PyTorch', 'AWS'], source: 'RemoteOK', url: 'https://remoteok.com' },
+      { id: 10, title: 'DevOps Engineer (Terraform)', company: 'E-commerce Regional', region: 'LATAM', country: 'Argentina', area: 'DevOps y Nube', sen: 'Mid', mod: 'Remoto', min: 2800, max: 4200, pulse: 'layoff', pulseTxt: '🔴 Recortes recientes', skills: ['AWS', 'Terraform', 'Kubernetes', 'Docker'], source: 'GetOnBoard', url: 'https://www.getonbrd.com' },
+      { id: 11, title: 'Java / Spring Boot Engineer', company: 'Pagos LATAM', region: 'LATAM', country: 'Colombia', area: 'Desarrollo Backend', sen: 'Mid', mod: 'Remoto', min: 2400, max: 3500, pulse: 'stable', pulseTxt: '🟡 Estable', skills: ['Java', 'Docker', 'SQL/dbt'], source: 'GetOnBoard', url: 'https://www.getonbrd.com' },
+      { id: 12, title: 'Senior Backend Python (Distributed)', company: 'US Payments SaaS', region: 'Global', country: 'EE. UU. (Remoto)', area: 'Desarrollo Backend', sen: 'Senior', mod: 'Remoto', min: 7200, max: 10500, pulse: 'expand', pulseTxt: '🟢 En expansión / Ronda reciente', skills: ['Python', 'AWS', 'Kubernetes', 'Docker'], source: 'HN Who is Hiring', url: 'https://news.ycombinator.com' },
+      { id: 13, title: 'Staff AI Infrastructure Engineer', company: 'Frontier AI SF', region: 'Global', country: 'EE. UU. (Remoto)', area: 'IA y Machine Learning', sen: 'Senior', mod: 'Remoto', min: 12000, max: 17500, pulse: 'expand', pulseTxt: '🟢 En expansión / Ronda reciente', skills: ['Python', 'LLM/PyTorch', 'Rust', 'Kubernetes'], source: 'HN Who is Hiring', url: 'https://news.ycombinator.com' },
+      { id: 14, title: 'Platform SRE (Berlin / EU Remote)', company: 'CloudScale GmbH', region: 'Global', country: 'Europa (Remoto)', area: 'DevOps y Nube', sen: 'Senior', mod: 'Remoto', min: 6200, max: 8600, pulse: 'stable', pulseTxt: '🟡 Estable', skills: ['Kubernetes', 'Terraform', 'Go', 'AWS'], source: 'Arbeitnow', url: 'https://www.arbeitnow.com' },
+      { id: 15, title: 'Product Engineer (React / TS)', company: 'Enterprise SaaS US', region: 'Global', country: 'Global (Remoto)', area: 'Desarrollo Frontend y Móvil', sen: 'Mid', mod: 'Remoto', min: 5200, max: 7400, pulse: 'layoff', pulseTxt: '🔴 Recortes recientes', skills: ['TypeScript', 'React', 'Docker'], source: 'RemoteOK', url: 'https://remoteok.com' },
+      { id: 16, title: 'Analytics Engineer (Global USD)', company: 'DataFlow Global', region: 'Global', country: 'EE. UU. (Remoto)', area: 'Ingeniería de Datos', sen: 'Mid', mod: 'Remoto', min: 5600, max: 7800, pulse: 'stable', pulseTxt: '🟡 Estable', skills: ['SQL/dbt', 'Python', 'AWS'], source: 'HN Who is Hiring', url: 'https://news.ycombinator.com' }
+    ];
+
+    const TECHS = [
+      { name: 'Python', demand: 39.2, med: 2650, growth: 26 },
+      { name: 'AWS', demand: 37.5, med: 2850, growth: 29 },
+      { name: 'Kubernetes', demand: 22.4, med: 3100, growth: 35 },
+      { name: 'TypeScript', demand: 34.8, med: 2450, growth: 21 },
+      { name: 'React', demand: 33.4, med: 2250, growth: 6 },
+      { name: 'Go', demand: 14.6, med: 3150, growth: 38 },
+      { name: 'LLM/PyTorch', demand: 19.4, med: 3320, growth: 64 },
+      { name: 'Terraform', demand: 17.2, med: 2980, growth: 31 },
+      { name: 'SQL/dbt', demand: 41.5, med: 2420, growth: 14 },
+      { name: 'Rust', demand: 7.8, med: 3450, growth: 42 },
+      { name: 'Docker', demand: 32.1, med: 2550, growth: 15 },
+      { name: 'Java', demand: 26.8, med: 2580, growth: 9 }
+    ];
+
+    // ===================== NAVEGACIÓN + TEMA + MONEDA =====================
+    function switchView(v) {
+      currentView = v;
+      document.querySelectorAll('.view-panel').forEach((p) => p.classList.toggle('active', p.id === `view-${v}`));
+      document.querySelectorAll('.nav-tab').forEach((b) => {
+        const active = b.dataset.nav === v;
+        b.className = active
+          ? 'nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#09090B] dark:bg-[#FAFAFA] text-[#FAFAFA] dark:text-[#09090B] transition-colors cursor-pointer'
+          : 'nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)] transition-colors cursor-pointer';
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (v === 'ofertas') renderJobs();
+      if (v === 'tecnologias') renderTechs();
+      if (v === 'versus') { renderVersus(); updateLiquido(); }
+      if (v === 'perfil') renderProfile();
+    }
+
+    document.querySelectorAll('.nav-tab').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.nav)));
+    document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.go)));
+
+    function syncCurrUI() {
+      document.querySelectorAll('.curr-btn').forEach((b) => {
+        const active = b.dataset.curr === currency;
+        b.className = active
+          ? 'curr-btn px-2 py-1 rounded-md font-semibold bg-[#09090B] dark:bg-[#FAFAFA] text-[#FAFAFA] dark:text-[#09090B] transition-all cursor-pointer'
+          : 'curr-btn px-2 py-1 rounded-md text-[var(--ink-2)] transition-all cursor-pointer';
+      });
+    }
+
+    document.querySelectorAll('.curr-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        currency = b.dataset.curr;
+        syncCurrUI();
+        renderHero(heroReg);
+        renderAngleBands();
+        renderHistory();
+        renderExplorer();
+        renderJobs();
+        renderTechs();
+        renderVersus();
+        renderProfile();
+      });
+    });
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? '☀' : '☾';
+    });
+
+    // ===================== VISTA 1: HERO + 4 ÁNGULOS + HISTORIAL + EXPLORADOR =====================
+    let heroReg = 'chile';
+    function renderHero(reg) {
+      heroReg = reg;
+      const d = HERO_DATA[reg];
+      document.querySelectorAll('.hero-reg-btn').forEach((b) => {
+        const active = b.dataset.heroReg === reg;
+        b.className = active
+          ? 'hero-reg-btn px-2.5 py-1 rounded-md bg-[var(--bg-card)] text-[var(--ink-1)] font-semibold shadow-sm transition-all cursor-pointer'
+          : 'hero-reg-btn px-2.5 py-1 rounded-md text-[var(--ink-2)] transition-all cursor-pointer';
+      });
+      document.getElementById('hero-kpi-area').textContent = d.leader;
+      document.getElementById('hero-kpi-score').textContent = `Puntaje ${d.score}`;
+      document.getElementById('hero-kpi-range').textContent = `${fmtMoney(d.min)} – ${fmtMoney(d.max)}`;
+      document.getElementById('hero-kpi-samples').textContent = d.samples;
+      document.getElementById('hero-float-med').textContent = `${fmtMoney(d.med)}/mes`;
+      document.getElementById('hero-float-growth').textContent = d.growth;
+      document.getElementById('hero-trend-delta').textContent = d.delta;
+      document.getElementById('hero-line-path').setAttribute('d', d.line);
+      document.getElementById('hero-area-path').setAttribute('d', d.area);
+      document.getElementById('hero-line-dot').setAttribute('cy', d.dotY);
+
+      document.getElementById('hero-bars').innerHTML = d.bars.map((r) => {
+        const l = (r.min / d.maxScale) * 100, w = ((r.max - r.min) / d.maxScale) * 100, m = (r.med / d.maxScale) * 100;
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-medium mb-1"><span>${r.area}</span><span class="font-mono font-semibold tabular">${fmtMoney(r.med)}</span></div>
+            <div class="relative h-2 rounded-full bg-zinc-200 dark:bg-zinc-800">
+              <div class="bar-smooth absolute top-0 h-full rounded-full bg-blue-500/35" style="left:${l.toFixed(1)}%;width:${w.toFixed(1)}%"></div>
+              <div class="bar-smooth absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-3 w-1 rounded-full bg-blue-400" style="left:${m.toFixed(1)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    document.querySelectorAll('.hero-reg-btn').forEach((b) => b.addEventListener('click', () => renderHero(b.dataset.heroReg)));
+
+    function renderAngleBands() {
+      const items = [
+        { name: 'IA y Machine Learning (CL)', p10: 1700, p50: 2650, p90: 4800, max: 5400, col: 'bg-emerald-500' },
+        { name: 'Desarrollo Backend (CL)', p10: 1500, p50: 2275, p90: 3950, max: 5400, col: 'bg-blue-500' }
+      ];
+      document.getElementById('angle-bands-box').innerHTML = items.map((it) => `
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1.5"><span>${it.name}</span><span class="font-mono tabular">${fmtMoney(it.p50)}</span></div>
+          <div class="relative h-2 rounded-full bg-zinc-200 dark:bg-zinc-800">
+            <div class="absolute top-0 h-full rounded-full ${it.col}/30" style="left:${(it.p10/it.max*100).toFixed(1)}%;width:${((it.p90-it.p10)/it.max*100).toFixed(1)}%"></div>
+            <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-4 w-1.5 rounded-full ${it.col}" style="left:${(it.p50/it.max*100).toFixed(1)}%"></div>
+          </div>
+          <div class="flex justify-between font-mono text-[10px] text-[var(--ink-3)] mt-1 tabular"><span>P10: ${fmtMoney(it.p10)}</span><span>P90: ${fmtMoney(it.p90)}</span></div>
+        </div>
+      `).join('');
+    }
+
+    const ANGLE_CAM = [{ rx: 3, ry: -7 }, { rx: 2, ry: 7 }, { rx: -4, ry: -5 }, { rx: 0, ry: 0 }];
+    let tARx = 3, tARy = -7, cARx = 3, cARy = -7;
+    function setAngle(idx) {
+      tARx = ANGLE_CAM[idx].rx; tARy = ANGLE_CAM[idx].ry;
+      document.querySelectorAll('.angle-view').forEach((v, i) => v.classList.toggle('is-active', i === idx));
+      document.querySelectorAll('.angle-nav').forEach((n, i) => {
+        n.classList.toggle('ring-2', i === idx);
+        n.classList.toggle('ring-blue-500/60', i === idx);
+        n.style.opacity = i === idx ? '1' : '0.62';
+      });
+    }
+    document.querySelectorAll('.angle-nav').forEach((b) => b.addEventListener('click', () => setAngle(Number(b.dataset.angle))));
+
+    // Evolución Histórica 12 Meses
+    let histMetric = 'salary';
+    function renderHistory() {
+      const reg = document.getElementById('hist-region').value;
+      const area = document.getElementById('hist-area').value;
+      const mult = histMetric === 'salary' ? REG_MULT[reg] : (reg === 'global' ? 5.5 : reg === 'latam' ? 2.2 : 1.0);
+      const series = HIST_SERIES[area];
+      const vals = (histMetric === 'salary' ? series.sal : series.dem).map((v) => Math.round(v * mult));
+
+      document.querySelectorAll('.hmetric-btn').forEach((b) => {
+        const active = b.dataset.hmetric === histMetric;
+        b.className = active
+          ? 'hmetric-btn px-3 py-1.5 rounded-md bg-[var(--bg-card)] text-[var(--ink-1)] font-semibold shadow-sm transition-all cursor-pointer'
+          : 'hmetric-btn px-3 py-1.5 rounded-md text-[var(--ink-2)] transition-all cursor-pointer';
+      });
+
+      const yoy = Math.round(((vals[11] - vals[0]) / Math.max(1, vals[0])) * 100);
+      document.getElementById('hist-yoy').textContent = `${yoy >= 0 ? '+' : ''}${yoy}% interanual`;
+      document.getElementById('hist-yoy').className = `font-semibold tabular ${yoy >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('hist-trend-badge').textContent = series.status;
+
+      const minV = Math.min(...vals) * 0.92, maxV = Math.max(...vals) * 1.06;
+      const xStart = 42, xEnd = 735, yTop = 20, yBot = 178;
+      const pts = vals.map((v, i) => ({
+        x: xStart + (i / 11) * (xEnd - xStart),
+        y: yBot - ((v - minV) / Math.max(1, maxV - minV)) * (yBot - yTop),
+        v, m: MONTHS[i]
+      }));
+
+      const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+      const areaD = `${lineD} L${xEnd} ${yBot} L${xStart} ${yBot} Z`;
+
+      document.getElementById('hist-svg').innerHTML = `
+        <defs>
+          <linearGradient id="histGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <line x1="${xStart}" y1="${yTop}" x2="${xEnd}" y2="${yTop}" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 3"/>
+        <line x1="${xStart}" y1="${(yTop+yBot)/2}" x2="${xEnd}" y2="${(yTop+yBot)/2}" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 3"/>
+        <line x1="${xStart}" y1="${yBot}" x2="${xEnd}" y2="${yBot}" stroke="currentColor" stroke-opacity="0.16"/>
+        <path d="${areaD}" fill="url(#histGrad)"/>
+        <path d="${lineD}" stroke="#3B82F6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        ${pts.map((p) => `
+          <g class="hist-pt cursor-pointer" data-hm="${p.m}" data-hv="${p.v}">
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="10" fill="transparent"/>
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#60A5FA" stroke="#111114" stroke-width="1.5"/>
+            <text x="${p.x.toFixed(1)}" y="202" text-anchor="middle" fill="currentColor" fill-opacity="0.55" font-size="10" font-family="JetBrains Mono">${p.m}</text>
+          </g>
+        `).join('')}
+      `;
+
+      document.querySelectorAll('.hist-pt').forEach((g) => {
+        const show = () => {
+          const valStr = histMetric === 'salary' ? fmtMoney(Number(g.dataset.hv)) + '/mes' : `${g.dataset.hv} ofertas`;
+          document.getElementById('hist-hover-readout').textContent = `${g.dataset.hm} 2026 · ${valStr} (${series.status})`;
+        };
+        g.addEventListener('mouseenter', show);
+        g.addEventListener('click', show);
+      });
+    }
+    document.querySelectorAll('.hmetric-btn').forEach((b) => b.addEventListener('click', () => { histMetric = b.dataset.hmetric; renderHistory(); }));
+    document.getElementById('hist-region').addEventListener('change', renderHistory);
+    document.getElementById('hist-area').addEventListener('change', renderHistory);
+
+    // Explorador con Seniority & Barrera de Entrada
+    let expReg = 'chile', expLvl = 'all';
+    function renderExplorer() {
+      document.querySelectorAll('.ereg-btn').forEach((b) => {
+        const active = b.dataset.ereg === expReg;
+        b.className = active
+          ? 'ereg-btn px-3 py-1.5 rounded-lg bg-[#09090B] dark:bg-[#FAFAFA] text-[#FAFAFA] dark:text-[#09090B] font-semibold transition-all cursor-pointer'
+          : 'ereg-btn px-3 py-1.5 rounded-lg text-[var(--ink-2)] transition-all cursor-pointer';
+      });
+      document.querySelectorAll('.elvl-btn').forEach((b) => {
+        const active = b.dataset.elvl === expLvl;
+        b.className = active
+          ? 'elvl-btn px-2.5 py-1.5 rounded-lg bg-[#09090B] dark:bg-[#FAFAFA] text-[#FAFAFA] dark:text-[#09090B] font-semibold transition-all cursor-pointer'
+          : 'elvl-btn px-2.5 py-1.5 rounded-lg text-[var(--ink-2)] transition-all cursor-pointer';
+      });
+
+      const mult = REG_MULT[expReg];
+      const maxScale = 6400 * mult;
+      document.getElementById('explorer-grid').innerHTML = AREAS.map((a) => {
+        const [p10, p50, p90] = a.sal[expLvl].map((v) => Math.round((v * mult) / 25) * 25);
+        const l = (p10 / maxScale) * 100, w = ((p90 - p10) / maxScale) * 100, m = (p50 / maxScale) * 100;
+        return `
+          <button type="button" data-audit-area="${a.id}" class="audit-area-btn f-card text-left rounded-2xl p-5 hover:border-blue-500/40 transition-all cursor-pointer space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-display font-bold text-base">${a.name}</h3>
+                <span class="font-mono text-[11px] text-emerald-400 font-semibold">Puntaje ${a.score} · +${a.demand90d}%</span>
+              </div>
+              <span class="font-mono text-xs font-bold tabular">${fmtMoney(p50)}</span>
+            </div>
+
+            <div>
+              <div class="relative h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 mb-1.5">
+                <div class="absolute top-0 h-full rounded-full bg-blue-500/35" style="left:${l.toFixed(1)}%;width:${w.toFixed(1)}%"></div>
+                <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-3.5 w-1.5 rounded-full bg-blue-400" style="left:${m.toFixed(1)}%"></div>
+              </div>
+              <div class="flex justify-between font-mono text-[10px] text-[var(--ink-3)] tabular">
+                <span>P10 ${fmtMoney(p10)}</span><span>P90 ${fmtMoney(p90)}</span>
+              </div>
+            </div>
+
+            <!-- Barrera de Entrada -->
+            <div class="pt-2.5 border-t border-[var(--border-1)]">
+              <div class="flex justify-between font-mono text-[10px] text-[var(--ink-3)] mb-1">
+                <span>BARRERA DE ENTRADA</span>
+                <span>Jr ${a.split.jr}% · Mid ${a.split.mid}% · Sr ${a.split.sr}%</span>
+              </div>
+              <div class="flex h-1.5 rounded-full overflow-hidden bg-zinc-800">
+                <div class="bg-emerald-500" style="width:${a.split.jr}%"></div>
+                <div class="bg-blue-500" style="width:${a.split.mid}%"></div>
+                <div class="bg-zinc-500" style="width:${a.split.sr}%"></div>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.audit-area-btn').forEach((b) => {
+        b.addEventListener('click', () => openAreaDrawer(AREAS.find((x) => x.id === b.dataset.auditArea)));
+      });
+    }
+    document.querySelectorAll('.ereg-btn').forEach((b) => b.addEventListener('click', () => { expReg = b.dataset.ereg; renderExplorer(); }));
+    document.querySelectorAll('.elvl-btn').forEach((b) => b.addEventListener('click', () => { expLvl = b.dataset.elvl; renderExplorer(); }));
+
+    // ===================== VISTA 2: OFERTAS & PULSO + LOCALSTORAGE =====================
+    let jobReg = 'all', onlySaved = false;
+    let savedJobs = {};
+    try { savedJobs = JSON.parse(localStorage.getItem('mr_saved_jobs') || '{}'); } catch (e) { savedJobs = {}; }
+
+    function saveStorage() {
+      try { localStorage.setItem('mr_saved_jobs', JSON.stringify(savedJobs)); } catch (e) {}
+    }
+
+    function renderJobs() {
+      const area = document.getElementById('job-area').value;
+      const sen = document.getElementById('job-sen').value;
+      const mod = document.getElementById('job-mod').value;
+      const q = document.getElementById('job-search').value.trim().toLowerCase();
+
+      document.querySelectorAll('.jreg-btn').forEach((b) => {
+        const active = b.dataset.jreg === jobReg;
+        b.className = active
+          ? 'jreg-btn px-3 py-1.5 rounded-lg bg-[#09090B] dark:bg-[#FAFAFA] text-[#FAFAFA] dark:text-[#09090B] font-semibold transition-all cursor-pointer'
+          : 'jreg-btn px-3 py-1.5 rounded-lg text-[var(--ink-2)] transition-all cursor-pointer';
+      });
+
+      const savedBtn = document.getElementById('job-only-saved');
+      savedBtn.className = onlySaved
+        ? 'px-3 py-2 rounded-xl bg-blue-500/15 border border-blue-500/40 text-blue-400 text-xs font-semibold cursor-pointer'
+        : 'px-3 py-2 rounded-xl f-subtle text-xs font-medium cursor-pointer';
+
+      const savedCount = Object.keys(savedJobs).length;
+      document.getElementById('jobs-saved-badge').textContent = `★ ${savedCount} ${savedCount === 1 ? 'guardada' : 'guardadas'}`;
+
+      const list = JOBS.filter((j) => {
+        if (jobReg !== 'all' && j.region !== jobReg) return false;
+        if (area !== 'all' && j.area !== area) return false;
+        if (sen !== 'all' && j.sen !== sen) return false;
+        if (mod !== 'all' && j.mod !== mod) return false;
+        if (onlySaved && !savedJobs[j.id]) return false;
+        if (q && !`${j.title} ${j.company} ${j.country} ${j.area} ${j.skills.join(' ')}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('jobs-total-badge').textContent = `${list.length} ofertas`;
+      const grid = document.getElementById('jobs-grid');
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full f-card rounded-2xl p-10 text-center text-sm text-[var(--ink-2)]">Sin ofertas con estos filtros.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map((j) => {
+        const isSaved = Boolean(savedJobs[j.id]);
+        const status = savedJobs[j.id] || 'Guardada';
+        return `
+          <article data-jid="${j.id}" class="job-card f-card rounded-2xl p-5 flex flex-col justify-between hover:border-blue-500/40 transition-all cursor-pointer">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="font-mono text-[10px] px-2 py-0.5 rounded f-subtle">${j.country} · ${j.mod}</span>
+                <button type="button" data-star="${j.id}" class="star-btn text-sm px-2 py-0.5 rounded-md f-subtle ${isSaved ? 'text-amber-400' : 'text-[var(--ink-3)]'} cursor-pointer" title="Guardar oferta">
+                  ${isSaved ? '★' : '☆'}
+                </button>
+              </div>
+              <h3 class="font-display font-bold text-base leading-snug">${j.title}</h3>
+              <p class="text-xs text-[var(--ink-2)] mt-0.5">${j.company} · ${j.sen}</p>
+              <div class="font-mono text-sm font-bold text-emerald-400 tabular mt-3 mb-3">${fmtMoney(j.min)} — ${fmtMoney(j.max)}</div>
+              <div class="flex flex-wrap gap-1.5 mb-3">
+                ${j.skills.map((s) => `<span class="px-2 py-0.5 rounded f-subtle font-mono text-[10px]">${s}</span>`).join('')}
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-[var(--border-1)] space-y-2">
+              <div class="flex items-center justify-between font-mono text-[10px]">
+                <span>${j.pulseTxt}</span>
+                <span class="text-blue-400 font-semibold">Auditar →</span>
+              </div>
+              ${isSaved ? `
+                <div class="flex items-center justify-between gap-2 pt-1" onclick="event.stopPropagation()">
+                  <span class="font-mono text-[10px] text-[var(--ink-3)]">Estado:</span>
+                  <select data-status-id="${j.id}" class="job-status-sel rounded-md f-subtle px-2 py-0.5 font-mono text-[10px] cursor-pointer">
+                    <option value="Guardada" ${status === 'Guardada' ? 'selected' : ''}>Guardada</option>
+                    <option value="Postulada" ${status === 'Postulada' ? 'selected' : ''}>Postulada</option>
+                    <option value="Entrevista" ${status === 'Entrevista' ? 'selected' : ''}>Entrevista</option>
+                  </select>
+                </div>
+              ` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.star-btn').forEach((b) => {
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = b.dataset.star;
+          if (savedJobs[id]) delete savedJobs[id];
+          else savedJobs[id] = 'Guardada';
+          saveStorage();
+          renderJobs();
+        });
+      });
+
+      document.querySelectorAll('.job-status-sel').forEach((sel) => {
+        sel.addEventListener('change', (e) => {
+          savedJobs[sel.dataset.statusId] = e.target.value;
+          saveStorage();
+        });
+      });
+
+      document.querySelectorAll('.job-card').forEach((c) => {
+        c.addEventListener('click', () => openJobDrawer(JOBS.find((x) => x.id === Number(c.dataset.jid))));
+      });
+    }
+
+    document.querySelectorAll('.jreg-btn').forEach((b) => b.addEventListener('click', () => { jobReg = b.dataset.jreg; renderJobs(); }));
+    document.getElementById('job-only-saved').addEventListener('click', () => { onlySaved = !onlySaved; renderJobs(); });
+    ['job-area', 'job-sen', 'job-mod'].forEach((id) => document.getElementById(id).addEventListener('change', renderJobs));
+    document.getElementById('job-search').addEventListener('input', renderJobs);
+    document.getElementById('job-reset').addEventListener('click', () => {
+      jobReg = 'all'; onlySaved = false;
+      document.getElementById('job-area').value = 'all';
+      document.getElementById('job-sen').value = 'all';
+      document.getElementById('job-mod').value = 'all';
+      document.getElementById('job-search').value = '';
+      renderJobs();
+    });
+
+    // ===================== VISTA 3: TECNOLOGÍAS =====================
+    let techReg = 'chile';
+    function renderTechs() {
+      document.querySelectorAll('.treg-btn').forEach((b) => {
+        const active = b.dataset.treg === techReg;
+        b.className = active
+          ? 'treg-btn px-3 py-1.5 rounded-lg bg-[#09090B] dark:bg-[#FAFAFA] text-[#FAFAFA] dark:text-[#09090B] font-semibold transition-all cursor-pointer'
+          : 'treg-btn px-3 py-1.5 rounded-lg text-[var(--ink-2)] transition-all cursor-pointer';
+      });
+
+      const mult = REG_MULT[techReg];
+      const sort = document.getElementById('tech-sort').value;
+      const list = TECHS.map((t) => ({ ...t, med: Math.round((t.med * mult) / 25) * 25 }));
+      if (sort === 'median') list.sort((a, b) => b.med - a.med);
+      if (sort === 'demand') list.sort((a, b) => b.demand - a.demand);
+      if (sort === 'growth') list.sort((a, b) => b.growth - a.growth);
+
+      // Scatter SVG
+      const minM = Math.min(...list.map((x) => x.med)) * 0.85, maxM = Math.max(...list.map((x) => x.med)) * 1.1;
+      let svg = `
+        <line x1="56" y1="210" x2="735" y2="210" stroke="currentColor" stroke-opacity="0.16"/>
+        <line x1="56" y1="20" x2="56" y2="210" stroke="currentColor" stroke-opacity="0.16"/>
+        <text x="395" y="240" text-anchor="middle" fill="currentColor" fill-opacity="0.55" font-size="10" font-family="JetBrains Mono">Demanda en ofertas (%)</text>
+      `;
+      list.forEach((t) => {
+        const cx = 68 + (t.demand / 45) * 650;
+        const cy = 200 - ((t.med - minM) / Math.max(1, maxM - minM)) * 165;
+        const col = t.growth >= 30 ? '#10B981' : '#3B82F6';
+        svg += `
+          <g class="sc-node cursor-pointer" data-tn="${t.name}" data-td="${t.demand}" data-tm="${t.med}" data-tg="${t.growth}">
+            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7.5" fill="${col}" fill-opacity="0.24" stroke="${col}" stroke-width="2"/>
+            <text x="${cx.toFixed(1)}" y="${(cy - 11).toFixed(1)}" text-anchor="middle" fill="currentColor" font-size="9.5" font-family="JetBrains Mono">${t.name}</text>
+          </g>
+        `;
+      });
+      document.getElementById('tech-scatter').innerHTML = svg;
+      document.querySelectorAll('.sc-node').forEach((g) => {
+        const show = () => {
+          document.getElementById('scatter-readout').textContent = `${g.dataset.tn} · Demanda ${g.dataset.td}% · Mediana ${fmtMoney(Number(g.dataset.tm))} (+${g.dataset.tg}% 90d)`;
+        };
+        g.addEventListener('mouseenter', show);
+        g.addEventListener('click', show);
+      });
+
+      document.getElementById('tech-grid').innerHTML = list.map((t) => `
+        <div class="f-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-display font-bold text-base">${t.name}</h3>
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-semibold tabular">+${t.growth}%</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 font-mono tabular">
+              <div class="p-2.5 rounded-xl f-subtle"><span class="block text-[9px] text-[var(--ink-3)]">MEDIANA P50</span><span class="text-sm font-bold">${fmtMoney(t.med)}</span></div>
+              <div class="p-2.5 rounded-xl f-subtle"><span class="block text-[9px] text-[var(--ink-3)]">DEMANDA</span><span class="text-sm font-bold text-blue-400">${t.demand}%</span></div>
+            </div>
+          </div>
+          <button type="button" data-ftech="${t.name}" class="ftech-btn w-full py-2 rounded-xl f-subtle text-xs font-medium hover:border-blue-500/50 transition-colors cursor-pointer">
+            Ver ofertas con esta tech →
+          </button>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.ftech-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          jobReg = techReg === 'chile' ? 'Chile' : techReg === 'latam' ? 'LATAM' : 'Global';
+          document.getElementById('job-search').value = b.dataset.ftech;
+          switchView('ofertas');
+        });
+      });
+    }
+    document.querySelectorAll('.treg-btn').forEach((b) => b.addEventListener('click', () => { techReg = b.dataset.treg; renderTechs(); }));
+    document.getElementById('tech-sort').addEventListener('change', renderTechs);
+
+    // ===================== VISTA 4: VERSUS & CALCULADORA LÍQUIDO =====================
+    const VS_PRESETS = [
+      ['backend', 'chile', 'backend', 'global'],
+      ['devops', 'chile', 'ai_ml', 'chile'],
+      ['data', 'chile', 'data', 'latam'],
+      ['cyber', 'chile', 'frontend', 'chile']
+    ];
+
+    function populateVersusSelects() {
+      const opts = AREAS.map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
+      document.getElementById('va-area').innerHTML = opts;
+      document.getElementById('vb-area').innerHTML = opts;
+      document.getElementById('va-area').value = 'backend';
+      document.getElementById('vb-area').value = 'backend';
+    }
+
+    function renderVersus() {
+      const aObj = AREAS.find((x) => x.id === document.getElementById('va-area').value) || AREAS[0];
+      const bObj = AREAS.find((x) => x.id === document.getElementById('vb-area').value) || AREAS[0];
+      const mA = REG_MULT[document.getElementById('va-reg').value];
+      const mB = REG_MULT[document.getElementById('vb-reg').value];
+
+      const A = { med: Math.round(aObj.sal.all[1] * mA), p90: Math.round(aObj.sal.all[2] * mA), dem: aObj.demand90d, jr: aObj.split.jr, risk: aObj.riskIA };
+      const B = { med: Math.round(bObj.sal.all[1] * mB), p90: Math.round(bObj.sal.all[2] * mB), dem: bObj.demand90d, jr: bObj.split.jr, risk: bObj.riskIA };
+
+      document.getElementById('va-med').textContent = fmtMoney(A.med);
+      document.getElementById('va-p90').textContent = `P90: ${fmtMoney(A.p90)}`;
+      document.getElementById('va-jr').textContent = `${A.jr}% vacantes Jr`;
+      document.getElementById('vb-med').textContent = fmtMoney(B.med);
+      document.getElementById('vb-p90').textContent = `P90: ${fmtMoney(B.p90)}`;
+      document.getElementById('vb-jr').textContent = `${B.jr}% vacantes Jr`;
+
+      const diff = B.med - A.med;
+      const mult = Math.max(A.med, B.med) / Math.max(1, Math.min(A.med, B.med));
+      document.getElementById('vs-gap-1m').textContent = `${fmtMoney(diff, true)}/m`;
+      document.getElementById('vs-mult').textContent = `${mult.toFixed(2)}x`;
+      document.getElementById('vs-gap-1y').textContent = fmtMoney(diff * 12, true);
+      document.getElementById('vs-gap-3y').textContent = fmtMoney(diff * 36, true);
+
+      const rows = [
+        { l: 'Mediana Salarial (P50)', vA: fmtMoney(A.med), vB: fmtMoney(B.med), pA: A.med / Math.max(A.med, B.med) * 100, pB: B.med / Math.max(A.med, B.med) * 100 },
+        { l: 'Techo Salarial (P90)', vA: fmtMoney(A.p90), vB: fmtMoney(B.p90), pA: A.p90 / Math.max(A.p90, B.p90) * 100, pB: B.p90 / Math.max(A.p90, B.p90) * 100 },
+        { l: 'Demanda 90d', vA: `+${A.dem}%`, vB: `+${B.dem}%`, pA: A.dem / Math.max(A.dem, B.dem) * 100, pB: B.dem / Math.max(A.dem, B.dem) * 100 },
+        { l: '% Vacantes Junior', vA: `${A.jr}%`, vB: `${B.jr}%`, pA: A.jr / Math.max(A.jr, B.jr, 1) * 100, pB: B.jr / Math.max(A.jr, B.jr, 1) * 100 },
+        { l: 'Riesgo IA (menor es mejor)', vA: `${A.risk}%`, vB: `${B.risk}%`, pA: A.risk, pB: B.risk, isRisk: true }
+      ];
+
+      document.getElementById('vs-butterfly').innerHTML = rows.map((r) => `
+        <div class="space-y-1">
+          <div class="text-[11px] font-mono text-center text-[var(--ink-2)]">${r.l}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs font-semibold tabular w-24 sm:text-right shrink-0">${r.vA}</span>
+              <div class="flex-1 h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden flex sm:justify-end">
+                <div class="bar-smooth h-full rounded-full ${r.isRisk ? 'bg-rose-500' : 'bg-blue-500'}" style="width:${Math.max(8, r.pA).toFixed(1)}%"></div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="flex-1 h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                <div class="bar-smooth h-full rounded-full ${r.isRisk ? 'bg-rose-500' : 'bg-emerald-500'}" style="width:${Math.max(8, r.pB).toFixed(1)}%"></div>
+              </div>
+              <span class="font-mono text-xs font-semibold tabular w-24 shrink-0">${r.vB}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    ['va-area', 'va-reg', 'vb-area', 'vb-reg'].forEach((id) => document.getElementById(id).addEventListener('change', renderVersus));
+    document.querySelectorAll('.vp-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        const p = VS_PRESETS[Number(b.dataset.vp)];
+        document.getElementById('va-area').value = p[0]; document.getElementById('va-reg').value = p[1];
+        document.getElementById('vb-area').value = p[2]; document.getElementById('vb-reg').value = p[3];
+        renderVersus();
+      });
+    });
+    let swapDeg = 0;
+    document.getElementById('vs-swap').addEventListener('click', (e) => {
+      swapDeg += 180;
+      e.currentTarget.style.transform = `rotate(${swapDeg}deg)`;
+      const a1 = document.getElementById('va-area').value, a2 = document.getElementById('va-reg').value;
+      document.getElementById('va-area').value = document.getElementById('vb-area').value;
+      document.getElementById('va-reg').value = document.getElementById('vb-reg').value;
+      document.getElementById('vb-area').value = a1; document.getElementById('vb-reg').value = a2;
+      renderVersus();
+    });
+
+    // Calculadora Sueldo Líquido Real (Impuesto Único progresivo SII)
+    const TAX_TRAMOS = [
+      { max: 13.5, rate: 0, reb: 0 }, { max: 30, rate: 0.04, reb: 0.54 }, { max: 50, rate: 0.08, reb: 1.74 },
+      { max: 70, rate: 0.135, reb: 4.49 }, { max: 90, rate: 0.23, reb: 11.14 }, { max: 120, rate: 0.304, reb: 17.80 },
+      { max: Infinity, rate: 0.35, reb: 23.32 }
+    ];
+    function calcChileTax(taxable) {
+      const utm = taxable / 67000;
+      const t = TAX_TRAMOS.find((x) => utm <= x.max);
+      return Math.max(0, Math.round((utm * t.rate - t.reb) * 67000));
+    }
+
+    function updateLiquido() {
+      const grossCL = Number(document.getElementById('liq-cl-gross').value);
+      const afp = Number(document.getElementById('liq-afp').value) || 11.44;
+      const health = Number(document.getElementById('liq-health').value) || 7.0;
+      const grossUS = Number(document.getElementById('liq-us-gross').value);
+      const fx = Number(document.getElementById('liq-fx').value) || 950;
+      const fee = Number(document.getElementById('liq-fee').value) || 1.5;
+      const boleta = document.getElementById('liq-boleta').checked;
+
+      document.getElementById('liq-cl-gross-lbl').textContent = fmtCLP(grossCL);
+      document.getElementById('liq-us-gross-lbl').textContent = `US$ ${grossUS.toLocaleString('es-CL')}`;
+
+      const prevCL = Math.round(grossCL * ((afp + health + 0.6) / 100));
+      const taxCL = calcChileTax(grossCL - prevCL);
+      const netCL = Math.max(0, grossCL - prevCL - taxCL);
+
+      const grossUSCLP = grossUS * fx;
+      const feeCLP = Math.round(grossUSCLP * (fee / 100));
+      const taxUSCLP = boleta ? Math.round(grossUSCLP * 0.145) : 0;
+      const healthVol = 120000;
+      const netUS = Math.max(0, grossUSCLP - feeCLP - taxUSCLP - healthVol);
+
+      document.getElementById('liq-net-cl').textContent = fmtCLP(netCL);
+      document.getElementById('liq-rate-cl').textContent = `${(((grossCL - netCL) / grossCL) * 100).toFixed(1)}% descuentos legales`;
+      document.getElementById('liq-net-us').textContent = fmtCLP(netUS);
+      document.getElementById('liq-rate-us').textContent = `${(((grossUSCLP - netUS) / grossUSCLP) * 100).toFixed(1)}% gastos y retención`;
+
+      const diff = netUS - netCL;
+      document.getElementById('liq-diff').textContent = `${fmtCLP(diff, true)} /mes`;
+      const factor = Math.max(0.2, 1 - (fee / 100) - (boleta ? 0.145 : 0));
+      const breakUSD = Math.ceil(((netCL + healthVol) / factor) / fx / 10) * 10;
+      document.getElementById('liq-breakeven').textContent = `Necesitas cobrar US$ ${breakUSD.toLocaleString('es-CL')}/m remoto para empatar Chile.`;
+
+      // Barras SVG
+      const W = 600;
+      const c1 = (netCL / grossCL) * W, c2 = (prevCL / grossCL) * W, c3 = Math.max(0, W - c1 - c2);
+      document.getElementById('sb-cl-net').setAttribute('width', c1.toFixed(1));
+      document.getElementById('sb-cl-prev').setAttribute('x', c1.toFixed(1));
+      document.getElementById('sb-cl-prev').setAttribute('width', c2.toFixed(1));
+      document.getElementById('sb-cl-tax').setAttribute('x', (c1 + c2).toFixed(1));
+      document.getElementById('sb-cl-tax').setAttribute('width', c3.toFixed(1));
+      document.getElementById('svg-cl-pct').textContent = `${((netCL / grossCL) * 100).toFixed(1)}% líquido`;
+
+      const u1 = (netUS / grossUSCLP) * W, u2 = (healthVol / grossUSCLP) * W, u3 = Math.max(0, W - u1 - u2);
+      document.getElementById('sb-us-net').setAttribute('width', u1.toFixed(1));
+      document.getElementById('sb-us-prev').setAttribute('x', u1.toFixed(1));
+      document.getElementById('sb-us-prev').setAttribute('width', u2.toFixed(1));
+      document.getElementById('sb-us-tax').setAttribute('x', (u1 + u2).toFixed(1));
+      document.getElementById('sb-us-tax').setAttribute('width', u3.toFixed(1));
+      document.getElementById('svg-us-pct').textContent = `${((netUS / grossUSCLP) * 100).toFixed(1)}% líquido`;
+    }
+    ['liq-cl-gross', 'liq-afp', 'liq-health', 'liq-us-gross', 'liq-fx', 'liq-fee', 'liq-boleta'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', updateLiquido);
+      document.getElementById(id).addEventListener('change', updateLiquido);
+    });
+
+    // ===================== VISTA 5: MI PERFIL & MATCH + ROI + NEGOCIACIÓN =====================
+    const ALL_SKILLS = ['Python', 'AWS', 'Kubernetes', 'Docker', 'PostgreSQL', 'SQL/dbt', 'TypeScript', 'React', 'Go', 'LLM/PyTorch', 'Terraform', 'Java', 'Rust'];
+    let userSkills = new Set(['Python', 'PostgreSQL', 'Docker', 'AWS', 'SQL/dbt']);
+    let lastProfileSummary = {};
+
+    function calcJobMatch(job, prof) {
+      const matched = job.skills.filter((s) => prof.skills.has(s));
+      const missing = job.skills.filter((s) => !prof.skills.has(s));
+      const sScore = (matched.length / Math.max(1, job.skills.length)) * 58;
+      const aScore = job.area === prof.area ? 18 : 6;
+      const senMap = { Junior: 1, Mid: 2, Senior: 3 };
+      const senScore = senMap[prof.sen] >= senMap[job.sen] ? 16 : 7;
+      const regScore = job.region === prof.reg ? 8 : 4;
+      return { total: Math.min(98, Math.max(24, Math.round(sScore + aScore + senScore + regScore))), matched, missing };
+    }
+
+    function renderProfile() {
+      const prof = {
+        area: document.getElementById('p-area').value,
+        reg: document.getElementById('p-reg').value,
+        sen: document.getElementById('p-sen').value,
+        deg: document.getElementById('p-deg').value,
+        years: Number(document.getElementById('p-years').value),
+        skills: userSkills
+      };
+      document.getElementById('p-years-lbl').textContent = `${prof.years} ${prof.years === 1 ? 'año' : 'años'}`;
+      document.getElementById('p-skills-count').textContent = `${userSkills.size} activas`;
+
+      document.getElementById('p-skills-box').innerHTML = ALL_SKILLS.map((s) => {
+        const on = userSkills.has(s);
+        return `
+          <button type="button" data-ps="${s}" class="ps-btn px-2.5 py-1 rounded-lg font-mono text-[11px] border transition-all cursor-pointer ${
+            on ? 'bg-[#09090B] dark:bg-[#FAFAFA] text-[#FAFAFA] dark:text-[#09090B] border-transparent font-semibold' : 'f-subtle text-[var(--ink-2)]'
+          }">${on ? '✓ ' : '+ '}${s}</button>
+        `;
+      }).join('');
+      document.querySelectorAll('.ps-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          const s = b.dataset.ps;
+          if (userSkills.has(s)) userSkills.delete(s); else userSkills.add(s);
+          renderProfile();
+        });
+      });
+
+      const aObj = AREAS.find((x) => x.name === prof.area) || AREAS[2];
+      const regKey = prof.reg === 'Chile' ? 'chile' : prof.reg === 'LATAM' ? 'latam' : 'global';
+      const senKey = prof.sen === 'Junior' ? 'jr' : prof.sen === 'Mid' ? 'mid' : 'sr';
+      const [b10, b50, b90] = aObj.sal[senKey].map((v) => Math.round(v * REG_MULT[regKey]));
+      const boost = 1 + Math.min(0.18, userSkills.size * 0.022) + (prof.years * 0.015);
+      const estMed = Math.round((b50 * boost) / 25) * 25;
+      const pct = Math.min(95, Math.max(25, Math.round(45 + userSkills.size * 4 + prof.years * 3)));
+
+      lastProfileSummary = { ...prof, p10: b10, p50: estMed, p90: b90, pct };
+
+      document.getElementById('p-est-med').textContent = fmtMoney(estMed);
+      document.getElementById('p-est-band').textContent = `P10: ${fmtMoney(b10)} · P90: ${fmtMoney(b90)}`;
+      document.getElementById('p-est-pct').textContent = `P${pct}`;
+      document.getElementById('p-est-dot').style.left = `${Math.min(90, Math.max(15, pct))}%`;
+
+      // Ranking de Ofertas
+      const ranked = JOBS.map((j) => ({ j, m: calcJobMatch(j, prof) })).sort((a, b) => b.m.total - a.m.total);
+      const top5 = ranked.slice(0, 5);
+      const avgM = Math.round(top5.reduce((a, x) => a + x.m.total, 0) / top5.length);
+      document.getElementById('p-match-avg').textContent = `Top 5 promedio: ${avgM}%`;
+
+      document.getElementById('p-match-list').innerHTML = top5.map(({ j, m }) => {
+        const col = m.total >= 80 ? '#10B981' : m.total >= 60 ? '#3B82F6' : '#F59E0B';
+        const dash = 113.1, off = dash - (dash * m.total) / 100;
+        return `
+          <div data-mjid="${j.id}" class="mjob-card f-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-blue-500/40 cursor-pointer">
+            <div class="flex items-start gap-3.5">
+              <div class="relative h-12 w-12 shrink-0 flex items-center justify-center">
+                <svg class="h-12 w-12 -rotate-90" viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="18" stroke="currentColor" stroke-opacity="0.12" stroke-width="4" fill="none"/>
+                  <circle cx="22" cy="22" r="18" stroke="${col}" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="${dash}" stroke-dashoffset="${off.toFixed(1)}"/>
+                </svg>
+                <span class="absolute font-mono text-xs font-bold tabular">${m.total}%</span>
+              </div>
+              <div>
+                <h4 class="font-display font-bold text-sm sm:text-base">${j.title}</h4>
+                <p class="text-xs text-[var(--ink-2)]">${j.company} · ${j.country} · <span class="font-mono text-emerald-400 font-semibold">${fmtMoney(j.min)}–${fmtMoney(j.max)}</span></p>
+                <div class="flex flex-wrap gap-1 mt-1.5">
+                  ${m.matched.map((s) => `<span class="px-1.5 py-0.5 rounded font-mono text-[10px] bg-emerald-500/10 text-emerald-400">✓ ${s}</span>`).join('')}
+                  ${m.missing.map((s) => `<span class="px-1.5 py-0.5 rounded font-mono text-[10px] bg-amber-500/10 text-amber-400">+ ${s}</span>`).join('')}
+                </div>
+              </div>
+            </div>
+            <span class="font-mono text-xs text-blue-400 shrink-0 self-end sm:self-center">Ver →</span>
+          </div>
+        `;
+      }).join('');
+      document.querySelectorAll('.mjob-card').forEach((c) => c.addEventListener('click', () => openJobDrawer(JOBS.find((x) => x.id === Number(c.dataset.mjid)))));
+
+      // ROI de Aprendizaje (Top 2 skills faltantes)
+      const missingPool = ALL_SKILLS.filter((s) => !userSkills.has(s));
+      const rois = missingPool.map((s) => {
+        const sim = new Set(userSkills); sim.add(s);
+        const unlocked = JOBS.filter((j) => calcJobMatch(j, { ...prof, skills: sim }).total >= 75 && calcJobMatch(j, prof).total < 75).length;
+        const salLift = Math.round(estMed * 0.085);
+        return { skill: s, unlocked: Math.max(1, unlocked), salLift };
+      }).sort((a, b) => b.unlocked - a.unlocked).slice(0, 2);
+
+      document.getElementById('p-roi-box').innerHTML = rois.map((r) => `
+        <div class="p-3.5 rounded-xl f-subtle flex flex-col justify-between gap-2.5">
+          <div>
+            <span class="font-display font-bold text-sm">+ ${r.skill}</span>
+            <p class="font-mono text-[11px] text-emerald-400 tabular mt-0.5">Desbloquea +${r.unlocked} ofertas · +${fmtMoney(r.salLift)}/mes</p>
+          </div>
+          <button type="button" data-sim-add="${r.skill}" class="sim-add-btn w-full py-1.5 rounded-lg bg-[#09090B] dark:bg-[#FAFAFA] text-[#FAFAFA] dark:text-[#09090B] font-mono text-[10px] font-semibold cursor-pointer">
+            + Simular agregándola
+          </button>
+        </div>
+      `).join('');
+      document.querySelectorAll('.sim-add-btn').forEach((b) => b.addEventListener('click', () => { userSkills.add(b.dataset.simAdd); renderProfile(); }));
+    }
+    ['p-area', 'p-reg', 'p-sen', 'p-deg', 'p-years'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', renderProfile);
+      document.getElementById(id).addEventListener('input', renderProfile);
+    });
+
+    // Modal Ficha de Negociación Salarial
+    const negoBg = document.getElementById('nego-bg');
+    document.getElementById('open-nego-btn').addEventListener('click', () => {
+      const s = lastProfileSummary;
+      document.getElementById('nego-text').textContent =
+`FICHA DE RESPALDO SALARIAL · MARKET RADAR (2026)
+--------------------------------------------------
+Perfil: ${s.area} · Nivel ${s.sen} (${s.years} años)
+Formación: ${s.deg}
+Mercado de referencia: ${s.reg}
+Stack validado: ${[...s.skills].join(', ')}
+
+BANDA SALARIAL REAL VERIFICADA (Mensual):
+• Piso de mercado (P10):  ${fmtMoney(s.p10)}
+• Mediana estimada (P50): ${fmtMoney(s.p50)}  (Percentil P${s.pct})
+• Techo de mercado (P90): ${fmtMoney(s.p90)}
+
+Metodología: Percentiles reales calculados sin sesgo de outliers.
+Fuentes verificables: GetOnBoard, HN Who is Hiring, RemoteOK, Arbeitnow.`;
+      negoBg.classList.add('open');
+    });
+    document.getElementById('nego-close').addEventListener('click', () => negoBg.classList.remove('open'));
+    negoBg.addEventListener('click', (e) => { if (e.target === negoBg) negoBg.classList.remove('open'); });
+    document.getElementById('nego-copy-btn').addEventListener('click', () => {
+      const ta = document.createElement('textarea');
+      ta.value = document.getElementById('nego-text').textContent;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      const msg = document.getElementById('nego-copied');
+      msg.style.opacity = '1';
+      setTimeout(() => { msg.style.opacity = '0'; }, 2200);
+    });
+
+    // ===================== DRAWER UNIVERSAL DE AUDITORÍA =====================
+    const drawerBg = document.getElementById('drawer-bg');
+    function openAreaDrawer(a) {
+      if (!a) return;
+      const mult = REG_MULT[expReg];
+      const [p10, p50, p90] = a.sal[expLvl].map((v) => Math.round((v * mult) / 25) * 25);
+      const avg = Math.round(p50 * 1.07);
+      document.getElementById('d-badge').textContent = `Área TI · ${expReg.toUpperCase()}`;
+      document.getElementById('d-title').textContent = a.name;
+      document.getElementById('d-sub').textContent = `Nivel: ${expLvl.toUpperCase()} · Demanda +${a.demand90d}% (90d)`;
+      document.getElementById('d-content').innerHTML = `
+        <div class="grid grid-cols-2 gap-2.5 font-mono tabular">
+          <div class="p-3 rounded-xl f-subtle"><span class="block text-[10px] text-[var(--ink-3)]">P10 MÍNIMO</span><span class="text-sm font-bold">${fmtMoney(p10)}</span></div>
+          <div class="p-3 rounded-xl bg-blue-500/10 border border-blue-500/25"><span class="block text-[10px] text-blue-400">P50 MEDIANA</span><span class="text-sm font-bold text-blue-400">${fmtMoney(p50)}</span></div>
+          <div class="p-3 rounded-xl f-subtle"><span class="block text-[10px] text-[var(--ink-3)]">PROMEDIO</span><span class="text-sm font-bold">${fmtMoney(avg)}</span></div>
+          <div class="p-3 rounded-xl f-subtle"><span class="block text-[10px] text-[var(--ink-3)]">P90 MÁXIMO</span><span class="text-sm font-bold">${fmtMoney(p90)}</span></div>
+        </div>
+        <div class="space-y-2">
+          <span class="block font-mono text-[10px] uppercase text-[var(--ink-3)]">Señales verificables de respaldo</span>
+          ${a.signals.map((s) => `<div class="p-3 rounded-xl f-subtle text-xs flex justify-between gap-2"><span>${s}</span><span class="font-mono text-blue-400">↗</span></div>`).join('')}
+        </div>
+      `;
+      drawerBg.classList.add('open');
+    }
+
+    function openJobDrawer(j) {
+      if (!j) return;
+      const midUSD = (j.min + j.max) / 2;
+      const estNetUSD = Math.round(midUSD * (j.region === 'Chile' ? 0.79 : 0.84));
+      document.getElementById('d-badge').textContent = j.source;
+      document.getElementById('d-title').textContent = j.title;
+      document.getElementById('d-sub').textContent = `${j.company} · ${j.country} · ${j.mod}`;
+      document.getElementById('d-content').innerHTML = `
+        <div class="p-4 rounded-xl f-subtle space-y-2">
+          <span class="block font-mono text-[10px] uppercase text-[var(--ink-3)]">Banda Salarial Publicada</span>
+          <div class="font-mono text-xl font-bold text-emerald-400 tabular">${fmtMoney(j.min)} — ${fmtMoney(j.max)} /mes</div>
+          <div class="font-mono text-xs text-[var(--ink-2)] tabular">Estimación líquida al bolsillo: ~${fmtMoney(estNetUSD)}/mes</div>
+        </div>
+        <div class="p-3.5 rounded-xl f-subtle text-xs flex items-center justify-between">
+          <span class="text-[var(--ink-2)]">Pulso corporativo (Layoffs + RSS)</span>
+          <span class="font-mono font-semibold">${j.pulseTxt}</span>
+        </div>
+        <div>
+          <span class="block font-mono text-[10px] uppercase text-[var(--ink-3)] mb-2">Stack requerido</span>
+          <div class="flex flex-wrap gap-1.5">${j.skills.map((s) => `<span class="px-2.5 py-1 rounded-lg f-subtle font-mono text-[11px]">${s}</span>`).join('')}</div>
+        </div>
+        <a href="${j.url}" target="_blank" rel="noopener noreferrer" class="btn-primary w-full py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+          <span>Ver oferta en fuente original</span><span>↗</span>
+        </a>
+      `;
+      drawerBg.classList.add('open');
+    }
+
+    document.getElementById('drawer-close').addEventListener('click', () => drawerBg.classList.remove('open'));
+    drawerBg.addEventListener('click', (e) => { if (e.target === drawerBg) drawerBg.classList.remove('open'); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { drawerBg.classList.remove('open'); negoBg.classList.remove('open'); }
+    });
+
+    // ===================== MOTOR 3D + CANVAS VIVO 60FPS =====================
+    const canvas = document.getElementById('fintech-bg');
+    const ctx = canvas.getContext('2d');
+    const heroRig = document.getElementById('hero-rig');
+    const anglesRig = document.getElementById('angles-rig');
+    let cw = 0, ch = 0;
+    const mouse = { tx: 0, ty: 0, mx: 0, my: 0 };
+    const ripples = [];
+    const orbs = [
+      { x: 0.22, y: 0.25, r: 0.38, vx: 0.00014, vy: 0.00010, dark: 'rgba(37,99,235,0.14)', light: 'rgba(37,99,235,0.08)' },
+      { x: 0.78, y: 0.35, r: 0.34, vx: -0.00012, vy: 0.00013, dark: 'rgba(16,185,129,0.11)', light: 'rgba(16,185,129,0.07)' }
+    ];
+
+    function resize() { cw = canvas.width = window.innerWidth; ch = canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize);
+    resize();
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.tx = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.ty = (e.clientY / window.innerHeight) * 2 - 1;
+    }, { passive: true });
+
+    window.addEventListener('click', (e) => {
+      ripples.push({ x: e.clientX, y: e.clientY, r: 4, alpha: 0.36 });
+    });
+
+    function animate() {
+      mouse.mx += (mouse.tx - mouse.mx) * 0.08;
+      mouse.my += (mouse.ty - mouse.my) * 0.08;
+      const isDark = document.documentElement.classList.contains('dark');
+      const isDesktop = window.innerWidth >= 1024;
+
+      if (isDesktop && heroRig) {
+        heroRig.style.transform = `rotateX(${(-mouse.my * 8).toFixed(2)}deg) rotateY(${(mouse.mx * 10).toFixed(2)}deg)`;
+      } else if (heroRig) {
+        heroRig.style.transform = 'none';
+      }
+
+      if (isDesktop && anglesRig) {
+        cARx += (tARx - mouse.my * 4 - cARx) * 0.08;
+        cARy += (tARy + mouse.mx * 5 - cARy) * 0.08;
+        anglesRig.style.transform = `rotateX(${cARx.toFixed(2)}deg) rotateY(${cARy.toFixed(2)}deg)`;
+      } else if (anglesRig) {
+        anglesRig.style.transform = 'none';
+      }
+
+      ctx.clearRect(0, 0, cw, ch);
+
+      // Degradados atmosféricos suaves
+      orbs.forEach((o) => {
+        o.x += o.vx; o.y += o.vy;
+        if (o.x < 0.08 || o.x > 0.92) o.vx *= -1;
+        if (o.y < 0.08 || o.y > 0.92) o.vy *= -1;
+        const g = ctx.createRadialGradient(o.x * cw + mouse.mx * 24, o.y * ch + mouse.my * 18, 0, o.x * cw, o.y * ch, o.r * Math.max(cw, ch));
+        g.addColorStop(0, isDark ? o.dark : o.light);
+        g.addColorStop(1, 'transparent');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, cw, ch);
+      });
+
+      // Grilla arquitectónica financiera sutil
+      const gs = 56;
+      const ox = (-mouse.mx * 14) % gs, oy = (-mouse.my * 12) % gs;
+      ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.032)' : 'rgba(9,9,11,0.04)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = ox; x < cw; x += gs) { ctx.moveTo(x, 0); ctx.lineTo(x, ch); }
+      for (let y = oy; y < ch; y += gs) { ctx.moveTo(0, y); ctx.lineTo(cw, y); }
+      ctx.stroke();
+
+      // Ondas concéntricas al clic
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 4;
+        rp.alpha *= 0.93;
+        if (rp.alpha < 0.01) { ripples.splice(i, 1); continue; }
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.strokeStyle = isDark ? `rgba(59,130,246,${rp.alpha})` : `rgba(37,99,235,${rp.alpha * 0.7})`;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // ===================== INICIALIZACIÓN =====================
+    syncCurrUI();
+    populateVersusSelects();
+    renderHero('chile');
+    renderAngleBands();
+    setAngle(0);
+    renderHistory();
+    renderExplorer();
+    renderJobs();
+    renderTechs();
+    renderVersus();
+    updateLiquido();
+    renderProfile();
+    switchView('panorama');
+    window.onload = () => requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+/* ===================== DESIGN TOKENS: FINTECH CORPORATIVO 3D ===================== */
+:root {
+  --bg-page: #F7F8FA;
+  --bg-card: #FFFFFF;
+  --bg-card-glass: rgba(255, 255, 255, 0.88);
+  --bg-subtle: #F1F3F6;
+  --ink-1: #09090B;
+  --ink-2: #52525B;
+  --ink-3: #71717A;
+  --border-1: #E4E4E7;
+  --border-strong: #D4D4D8;
+  --shadow-card: 0 12px 32px -12px rgba(9, 9, 11, 0.08), 0 2px 6px -1px rgba(9, 9, 11, 0.04);
+  --shadow-float: 0 20px 44px -14px rgba(9, 9, 11, 0.14), 0 4px 12px -2px rgba(9, 9, 11, 0.05);
+}
+
+html.dark {
+  --bg-page: #050507;
+  --bg-card: #0C0D10;
+  --bg-card-glass: rgba(12, 13, 16, 0.85);
+  --bg-subtle: #14151A;
+  --ink-1: #FAFAFA;
+  --ink-2: #A1A1AA;
+  --ink-3: #71717A;
+  --border-1: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --shadow-card: 0 22px 52px -16px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-float: 0 28px 64px -12px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+
+html, body {
+  min-height: 100%;
+  background-color: var(--bg-page);
+  color: var(--ink-1);
+  font-family: "Inter", system-ui, sans-serif;
+  overflow-x: clip;
+  transition: background-color 0.28s ease, color 0.28s ease;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===================== SUPERFICIES ===================== */
+.f-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-1);
+  box-shadow: var(--shadow-card);
+}
+
+.f-glass {
+  background: var(--bg-card-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-1);
+  box-shadow: var(--shadow-card);
+}
+
+.f-float {
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-float);
+}
+
+.f-subtle {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-1);
+}
+
+/* Botón primario: blanco sólido en dark mode, negro en light mode */
+.btn-primary {
+  background: #09090B;
+  color: #FAFAFA;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+html.dark .btn-primary {
+  background: #FAFAFA;
+  color: #09090B;
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ===================== MOTOR 3D PRESERVE-3D ===================== */
+.stage-3d { perspective: 1400px; }
+.rig-3d {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.z-back  { transform: translateZ(-28px); }
+.z-mid   { transform: translateZ(18px); }
+.z-front { transform: translateZ(58px); }
+
+/* Transiciones de vistas */
+.view-panel { display: none; }
+.view-panel.active {
+  display: block;
+  animation: fadeSlide 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Paneles 4 Ángulos */
+.angle-view {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(12px) scale(0.98);
+  pointer-events: none;
+  transition: opacity 0.36s ease, transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.angle-view.is-active {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+/* Sliders minimalistas */
+input[type="range"].fin-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--border-1);
+  outline: none;
+}
+input[type="range"].fin-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 9999px;
+  background: var(--ink-1);
+  border: 3px solid var(--bg-card);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+/* Drawer, Modal y Cmd+K */
+.overlay-bg {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+.overlay-bg.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.drawer-box {
+  transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.overlay-bg.open .drawer-box {
+  transform: translateX(0);
+}
+
+/* Popover Sistema */
+.sys-popover {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sys-popover.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+/* Toast flotante discreto */
+.sys-toast {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sys-toast.is-open {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* Cmd+K item activo */
+.cmdk-item[aria-selected="true"] {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+/* Scrollbar limpia */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+.bar-smooth {
+  transition: width 0.38s cubic-bezier(0.16, 1, 0.3, 1), left 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+.live-dot { animation: pulseDot 2.2s ease-in-out infinite; }
+
+/* Skeleton shimmer discreto */
+.sk-line {
+  background: linear-gradient(90deg, var(--bg-subtle) 25%, rgba(255,255,255,0.06) 50%, var(--bg-subtle) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+html:not(.dark) .sk-line {
+  background: linear-gradient(90deg, #F1F3F6 25%, #E4E4E7 50%, #F1F3F6 75%);
+  background-size: 200% 100%;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
