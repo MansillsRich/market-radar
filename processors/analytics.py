@@ -1,3 +1,4 @@
+import math
 import re
 from datetime import date, timedelta
 from typing import Any
@@ -19,6 +20,7 @@ from processors.aggregator import (
 _URL_RE = re.compile(r"https?://\S+")
 _URL_HOST_RE = re.compile(r"https?://[^/\s]+")
 _NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+_META_BRACKET_RE = re.compile(r"\s*\[([^\[\]]+)\]\s*(?=\||$)")
 
 _MONTH_NAMES_ES: dict[int, str] = {
     1: "Ene",
@@ -71,32 +73,165 @@ SENIORITY_SHORT_ES: dict[str, str] = {
     "sr": "Senior",
 }
 
+CORE_15_SKILLS: frozenset[str] = frozenset(
+    {
+        "Python",
+        "AWS",
+        "Docker",
+        "Kubernetes",
+        "Java",
+        "TypeScript",
+        "React",
+        "Node.js",
+        "Go",
+        "SQL",
+        "PostgreSQL",
+        "Terraform",
+        "LLM / IA",
+        "Spring Boot",
+        "FastAPI",
+    }
+)
+
+AREA_SKILLS_MAP: dict[str, tuple[str, ...]] = {
+    "Backend": (
+        "Python", "Java", "Node.js", "Go", "C# / .NET", "FastAPI",
+        "Spring Boot", "PostgreSQL", "Redis", "Docker", "AWS",
+        "Microservicios", "GraphQL", "REST API", "Kubernetes", "SQL",
+    ),
+    "Frontend": (
+        "TypeScript", "JavaScript", "React", "Next.js", "Vue", "Angular",
+        "Tailwind CSS", "HTML/CSS", "Testing (Jest/Playwright)", "Figma", "GraphQL",
+    ),
+    "Data Engineering": (
+        "SQL", "Python", "Spark", "Airflow", "dbt", "Power BI",
+        "Tableau", "Snowflake", "BigQuery", "Databricks", "AWS/GCP", "ETL",
+    ),
+    "AI/ML": (
+        "Python", "PyTorch", "TensorFlow", "Scikit-learn", "LLM / IA",
+        "LangChain", "Hugging Face", "MLOps", "FastAPI", "Vector DBs", "AWS SageMaker",
+    ),
+    "Generative AI": (
+        "Python", "LLM / IA", "LangChain", "PyTorch", "Hugging Face",
+        "MLOps", "FastAPI", "Vector DBs", "AWS SageMaker", "Docker",
+    ),
+    "DevOps/Cloud": (
+        "AWS", "Azure", "GCP", "Docker", "Kubernetes", "Terraform",
+        "CI/CD (GitHub Actions)", "Linux", "Prometheus/Grafana", "Ansible", "Python",
+    ),
+    "Cybersecurity": (
+        "SIEM", "SOC", "Pentesting", "OWASP", "Cloud Security (IAM)",
+        "DevSecOps", "ISO 27001", "Zero Trust", "Python", "Linux", "Redes/Firewalls",
+    ),
+    "QA/Testing": (
+        "Selenium", "Playwright", "Cypress", "Postman", "JUnit/Pytest",
+        "CI/CD (GitHub Actions)", "Performance Testing (JMeter/k6)", "SQL", "API Testing",
+    ),
+    "IT Support": (
+        "Linux", "Windows Server", "Active Directory", "Redes TCP/IP",
+        "Help Desk / ITIL", "Cloud M365/Google Workspace", "Bash/PowerShell", "Virtualización",
+    ),
+    "General Tech": (
+        "Python", "SQL", "AWS", "Docker", "JavaScript", "TypeScript",
+        "React", "Linux", "LLM / IA", "REST API",
+    ),
+}
+
+# (name, regex, extra_title_check)
 SKILL_SPECS: tuple[tuple[str, re.Pattern[str], bool], ...] = (
+    # Core 15
     ("Python", re.compile(r"\bpython\b", re.IGNORECASE), False),
-    ("AWS", re.compile(r"\b(?:aws|amazon[- ]web[- ]services|eks|lambda)\b", re.IGNORECASE), False),
+    ("AWS", re.compile(r"\b(?:aws|amazon[- ]web[- ]services|eks|ecs|lambda|s3)\b", re.IGNORECASE), False),
     ("Docker", re.compile(r"\b(?:docker|containers?|contenedores)\b", re.IGNORECASE), False),
     ("Kubernetes", re.compile(r"\b(?:kubernetes|k8s)\b", re.IGNORECASE), False),
     ("Java", re.compile(r"\bjava\b(?![- ]*script)", re.IGNORECASE), False),
     ("TypeScript", re.compile(r"\b(?:typescript|ts)\b", re.IGNORECASE), False),
-    ("React", re.compile(r"\b(?:react(?:\.?js|[- ]native)?|next\.?js|nextjs)\b", re.IGNORECASE), False),
+    ("React", re.compile(r"\b(?:react(?:\.?js|[- ]native)?)\b", re.IGNORECASE), False),
     ("Node.js", re.compile(r"\b(?:node\.?js|nodejs|nestjs|express\.?js)\b", re.IGNORECASE), False),
     ("Go", re.compile(r"\bgolang\b|\bgo[- ](?:developer|engineer|backend|lang|microservices)\b", re.IGNORECASE), True),
-    ("SQL", re.compile(r"\b(?:sql|mysql|sql[- ]server|bigquery|snowflake|dbt|redshift)\b", re.IGNORECASE), False),
+    ("SQL", re.compile(r"\b(?:sql|mysql|sql[- ]server|t-sql|pl/sql|oracle)\b", re.IGNORECASE), False),
     ("PostgreSQL", re.compile(r"\b(?:postgresql|postgres)\b", re.IGNORECASE), False),
     ("Terraform", re.compile(r"\b(?:terraform|iac|opentofu)\b", re.IGNORECASE), False),
     (
         "LLM / IA",
         re.compile(
-            r"\b(?:llm|llms|rag|langchain|openai|anthropic|pytorch|tensorflow|"
-            r"machine[- ]learning|deep[- ]learning|gen[- ]?ai|generative[- ]ai|"
-            r"ia[- ]generativa|ia[- ]ag[eé]ntica|ai[- ]engineer|ml[- ]engineer|"
-            r"nlp|computer[- ]vision)\b",
+            r"\b(?:llm|llms|rag|openai|anthropic|genai|gen[- ]?ai|generative[- ]ai|"
+            r"ia[- ]generativa|ia[- ]ag[eé]ntica|machine[- ]learning|deep[- ]learning|"
+            r"ai[- ]engineer|ml[- ]engineer|nlp|computer[- ]vision|copilot|agentes?\s+de\s+ia)\b",
             re.IGNORECASE,
         ),
         False,
     ),
     ("Spring Boot", re.compile(r"\b(?:spring[- ]?boot|spring[- ]framework|spring[- ]cloud)\b", re.IGNORECASE), False),
     ("FastAPI", re.compile(r"\bfastapi\b", re.IGNORECASE), False),
+    # Backend extra
+    ("C# / .NET", re.compile(r"(?:^|[\s,/|;(])(?:c#|csharp|\.net|dotnet|asp\.net)(?=$|[\s,/|;).])", re.IGNORECASE), False),
+    ("Redis", re.compile(r"\bredis\b", re.IGNORECASE), False),
+    ("Microservicios", re.compile(r"\b(?:microservicios|microservices?)\b", re.IGNORECASE), False),
+    ("GraphQL", re.compile(r"\bgraphql\b", re.IGNORECASE), False),
+    ("REST API", re.compile(r"\b(?:rest[- ]?api|restful|apis?\s+rest)\b", re.IGNORECASE), False),
+    # Frontend extra
+    ("JavaScript", re.compile(r"\b(?:javascript|js|ecmascript)\b", re.IGNORECASE), False),
+    ("Next.js", re.compile(r"\b(?:next\.?js|nextjs)\b", re.IGNORECASE), False),
+    ("Vue", re.compile(r"\b(?:vue\.?js|vuejs|nuxt)\b", re.IGNORECASE), False),
+    ("Angular", re.compile(r"\bangular\b", re.IGNORECASE), False),
+    ("Tailwind CSS", re.compile(r"\btailwind(?:\s*css)?\b", re.IGNORECASE), False),
+    ("HTML/CSS", re.compile(r"\b(?:html5?|css3?|sass|scss)\b", re.IGNORECASE), False),
+    ("Testing (Jest/Playwright)", re.compile(r"\b(?:jest|vitest|testing[- ]library|playwright|cypress)\b", re.IGNORECASE), False),
+    ("Figma", re.compile(r"\bfigma\b", re.IGNORECASE), False),
+    # Data extra
+    ("Spark", re.compile(r"\b(?:apache[- ]spark|pyspark|spark)\b", re.IGNORECASE), False),
+    ("Airflow", re.compile(r"\bairflow\b", re.IGNORECASE), False),
+    ("dbt", re.compile(r"\bdbt\b", re.IGNORECASE), False),
+    ("Power BI", re.compile(r"\b(?:power\s*bi|powerbi|dax)\b", re.IGNORECASE), False),
+    ("Tableau", re.compile(r"\btableau\b", re.IGNORECASE), False),
+    ("Snowflake", re.compile(r"\bsnowflake\b", re.IGNORECASE), False),
+    ("BigQuery", re.compile(r"\bbigquery\b", re.IGNORECASE), False),
+    ("Databricks", re.compile(r"\bdatabricks\b", re.IGNORECASE), False),
+    ("AWS/GCP", re.compile(r"\b(?:aws|gcp|google\s*cloud|azure)\b", re.IGNORECASE), False),
+    ("ETL", re.compile(r"\b(?:etl|elt|data[- ]pipelines?)\b", re.IGNORECASE), False),
+    # AI/ML extra
+    ("PyTorch", re.compile(r"\bpytorch\b", re.IGNORECASE), False),
+    ("TensorFlow", re.compile(r"\btensorflow|keras\b", re.IGNORECASE), False),
+    ("Scikit-learn", re.compile(r"\b(?:scikit[- ]learn|sklearn)\b", re.IGNORECASE), False),
+    ("LangChain", re.compile(r"\b(?:langchain|langgraph|llamaindex)\b", re.IGNORECASE), False),
+    ("Hugging Face", re.compile(r"\b(?:hugging\s*face|transformers)\b", re.IGNORECASE), False),
+    ("MLOps", re.compile(r"\b(?:mlops|mlflow|kubeflow)\b", re.IGNORECASE), False),
+    ("Vector DBs", re.compile(r"\b(?:pinecone|qdrant|weaviate|pgvector|chromadb|vector\s*db)\b", re.IGNORECASE), False),
+    ("AWS SageMaker", re.compile(r"\bsagemaker\b", re.IGNORECASE), False),
+    # DevOps extra
+    ("Azure", re.compile(r"\bazure\b", re.IGNORECASE), False),
+    ("GCP", re.compile(r"\b(?:gcp|google[- ]cloud)\b", re.IGNORECASE), False),
+    ("CI/CD (GitHub Actions)", re.compile(r"(?:^|[\s,/|;(])(?:ci/cd|cicd|github[- ]actions|gitlab[- ]ci|jenkins)(?=$|[\s,/|;).])", re.IGNORECASE), False),
+    ("Linux", re.compile(r"\b(?:linux|ubuntu|debian|rhel|centos)\b", re.IGNORECASE), False),
+    ("Prometheus/Grafana", re.compile(r"\b(?:prometheus|grafana|datadog|observability|observabilidad)\b", re.IGNORECASE), False),
+    ("Ansible", re.compile(r"\bansible\b", re.IGNORECASE), False),
+    # Cyber extra
+    ("SIEM", re.compile(r"\b(?:siem|splunk|qradar|sentinel)\b", re.IGNORECASE), False),
+    ("SOC", re.compile(r"\bsoc\b", re.IGNORECASE), False),
+    ("Pentesting", re.compile(r"\b(?:pentest\w*|ethical[- ]hack\w*|red[- ]team)\b", re.IGNORECASE), False),
+    ("OWASP", re.compile(r"\bowasp\b", re.IGNORECASE), False),
+    ("Cloud Security (IAM)", re.compile(r"\b(?:cloud[- ]security|appsec|iam|seguridad\s+cloud|waf)\b", re.IGNORECASE), False),
+    ("DevSecOps", re.compile(r"\bdevsecops\b", re.IGNORECASE), False),
+    ("ISO 27001", re.compile(r"\b(?:iso[- ]?27001|nist|cis\s+controls)\b", re.IGNORECASE), False),
+    ("Zero Trust", re.compile(r"\bzero[- ]trust\b", re.IGNORECASE), False),
+    ("Redes/Firewalls", re.compile(r"\b(?:firewalls?|fortinet|palo[- ]alto|vpn|redes)\b", re.IGNORECASE), False),
+    # QA extra
+    ("Selenium", re.compile(r"\bselenium\b", re.IGNORECASE), False),
+    ("Playwright", re.compile(r"\bplaywright\b", re.IGNORECASE), False),
+    ("Cypress", re.compile(r"\bcypress\b", re.IGNORECASE), False),
+    ("Postman", re.compile(r"\bpostman\b", re.IGNORECASE), False),
+    ("JUnit/Pytest", re.compile(r"\b(?:junit|pytest|testng)\b", re.IGNORECASE), False),
+    ("Performance Testing (JMeter/k6)", re.compile(r"\b(?:jmeter|k6|gatling|load[- ]test\w*|performance[- ]test\w*)\b", re.IGNORECASE), False),
+    ("API Testing", re.compile(r"\b(?:api[- ]test\w*|restassured|soapui)\b", re.IGNORECASE), False),
+    # IT Support extra
+    ("Windows Server", re.compile(r"\b(?:windows[- ]server|wintel)\b", re.IGNORECASE), False),
+    ("Active Directory", re.compile(r"\b(?:active[- ]directory|entra[- ]id|ldap)\b", re.IGNORECASE), False),
+    ("Redes TCP/IP", re.compile(r"\b(?:tcp/ip|ccna|cisco|switching|routing|dns|dhcp)\b", re.IGNORECASE), False),
+    ("Help Desk / ITIL", re.compile(r"\b(?:help\s*desk|service\s*desk|itil|soporte\s+n[123]|nivel\s*[123])\b", re.IGNORECASE), False),
+    ("Cloud M365/Google Workspace", re.compile(r"\b(?:m365|office[- ]365|microsoft[- ]365|google[- ]workspace)\b", re.IGNORECASE), False),
+    ("Bash/PowerShell", re.compile(r"\b(?:bash|powershell|shell[- ]script\w*)\b", re.IGNORECASE), False),
+    ("Virtualización", re.compile(r"\b(?:vmware|hyper-v|proxmox|virtualizaci[oó]n)\b", re.IGNORECASE), False),
 )
 _GO_TITLE_RE = re.compile(r"\bGo\b")
 
@@ -105,14 +240,50 @@ _JR_RE = re.compile(
     r"entry[- ]level|graduado|graduate|nivel[- ]1|n1|associate)\b|\b[01]a exp\b",
     re.IGNORECASE,
 )
+_MID_EXPLICIT_RE = re.compile(
+    r"\b(?:semi[- ]?senior|semisenior|ssr\.?|pleno|mid[- ]?level)\b",
+    re.IGNORECASE,
+)
 _SR_RE = re.compile(
     r"\b(?:senior|sr\.?|lead|staff|principal|architect|arquitecto|head|manager|"
     r"director|jefe|tech[- ]lead|l[ií]der|especialista|vp|cto|iii)\b|\b(?:[5-9]|\d{2})a exp\b",
     re.IGNORECASE,
 )
 
-_REMOTE_RE = re.compile(r"\b(?:remote|remoto|remota|teletrabajo|anywhere|worldwide|wfh)\b", re.IGNORECASE)
-_HYBRID_RE = re.compile(r"\b(?:hybrid|h[ií]brido|h[ií]brida)\b", re.IGNORECASE)
+_REMOTE_RE = re.compile(r"\b(?:remote|remoto|remota|teletrabajo|home\s*office|anywhere|worldwide|wfh)\b", re.IGNORECASE)
+_NO_REMOTE_RE = re.compile(r"\b(?:no\s+remote|not\s+remote)\b", re.IGNORECASE)
+_HYBRID_RE = re.compile(r"\b(?:hybrid|h[ií]brid[oa]|semipresencial|semi[- ]presencial)\b", re.IGNORECASE)
+_ONSITE_RE = re.compile(r"\b(?:on[- ]?site|onsite|presencial|en\s+terreno|oficina)\b", re.IGNORECASE)
+
+_ENGLISH_REQ_RE = re.compile(
+    r"\b(?:ingl[eé]s\s*(?:avanzado|fluido|conversacional|intermedio[- ]alto|b2|c1|c2|excluyente)|"
+    r"english\s*(?:fluent|advanced|required|c1|b2|proficiency)|bilingual|biling[uü]e)\b",
+    re.IGNORECASE,
+)
+_SPANISH_TITLE_RE = re.compile(
+    r"\b(?:desarrollador\w*|ingenier[oa]|analista|soporte|administrador\w*|arquitect[oa]|"
+    r"cient[ií]fico|t[eé]cnico|especialista|jefe|gerente|pr[aá]ctica|automatizador)\b",
+    re.IGNORECASE,
+)
+
+_KNOWN_CITIES: tuple[str, ...] = (
+    "Santiago", "Providencia", "Las Condes", "Vitacura", "Ñuñoa", "Maipú",
+    "Concepción", "Valparaíso", "Viña del Mar", "Antofagasta", "Copiapó",
+    "La Serena", "Coquimbo", "Temuco", "Talca", "Rancagua", "Puerto Montt",
+    "Valdivia", "Iquique", "Arica", "Chillán", "Osorno",
+    "Buenos Aires", "Córdoba", "Rosario", "CDMX", "Ciudad de México",
+    "Guadalajara", "Monterrey", "Bogotá", "Medellín", "Cali", "Lima",
+    "São Paulo", "Rio de Janeiro", "Montevideo", "San José",
+    "New York", "San Francisco", "Seattle", "Austin", "Boston", "Chicago",
+    "London", "Berlin", "Munich", "Amsterdam", "Zurich", "Madrid", "Barcelona",
+)
+_CITY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (c, re.compile(rf"\b{re.escape(c)}\b", re.IGNORECASE)) for c in _KNOWN_CITIES
+)
+
+_SPANISH_COUNTRIES = frozenset(
+    {"CL", "AR", "MX", "CO", "PE", "UY", "CR", "EC", "BO", "PY", "PA", "GT", "DO", "SV", "HN", "NI", "VE", "ES"}
+)
 
 _PAREN_IGNORE_RE = re.compile(
     r"^(?:remote|remoto|hybrid|h[ií]brido|onsite|presencial|full[- ]?time|part[- ]?time|"
@@ -127,44 +298,13 @@ _PAREN_IGNORE_RE = re.compile(
 
 _GENERIC_COMPANY_TOKENS = frozenset(
     {
-        "chile",
-        "latam",
-        "global",
-        "remote",
-        "remoto",
-        "empresa",
-        "verificada",
-        "getonboard",
-        "remoteok",
-        "remotive",
-        "arbeitnow",
-        "himalayas",
-        "sysarmy",
-        "encuesta",
-        "tech",
-        "labs",
-        "group",
-        "corp",
-        "inc",
-        "llc",
-        "gmbh",
-        "saas",
-        "fintech",
-        "startup",
-        "software",
-        "systems",
-        "solutions",
-        "services",
-        "digital",
-        "cloud",
-        "data",
-        "global",
-        "international",
-        "senior",
-        "junior",
-        "engineer",
-        "developer",
-        "not specified",
+        "chile", "latam", "global", "remote", "remoto", "empresa", "verificada",
+        "getonboard", "chiletrabajos", "jobicy", "weworkremotely", "adzuna",
+        "remoteok", "remotive", "arbeitnow", "himalayas", "sysarmy", "encuesta",
+        "tech", "labs", "group", "corp", "inc", "llc", "gmbh", "spa", "ltda",
+        "saas", "fintech", "startup", "software", "systems", "solutions",
+        "services", "digital", "cloud", "data", "international", "senior",
+        "junior", "engineer", "developer", "not specified",
     }
 )
 
@@ -177,6 +317,19 @@ def extract_url_and_summary(raw_summary: str) -> tuple[str, str | None]:
     cleaned = raw_summary.replace(f"| {match.group(0)}", "").replace(match.group(0), "")
     cleaned = re.sub(r"\s+", " ", cleaned).strip(" |—-")
     return cleaned or raw_summary.strip(), url
+
+
+def _parse_bracket_meta(raw_summary: str) -> tuple[str, dict[str, str]]:
+    meta: dict[str, str] = {}
+    m = _META_BRACKET_RE.search(raw_summary)
+    if not m:
+        return raw_summary, meta
+    for chunk in m.group(1).split("|"):
+        if ":" in chunk:
+            k, v = chunk.split(":", 1)
+            meta[k.strip().lower()] = v.strip()
+    cleaned = raw_summary[: m.start()] + raw_summary[m.end():]
+    return cleaned, meta
 
 
 def searchable_signal_text(raw_summary: str) -> str:
@@ -215,24 +368,56 @@ def region_sql_clause(
     return [], []
 
 
-def extract_skills(raw_summary: str) -> list[str]:
+def extract_skills(raw_summary: str, only_core: bool = True) -> list[str]:
     cleaned = searchable_signal_text(raw_summary)
     title_part = raw_summary.split("|", 1)[0]
     title_clean = re.sub(r"https?://\S+", " ", title_part)
     found: list[str] = []
     for name, pattern, check_go_title in SKILL_SPECS:
+        if only_core and name not in CORE_15_SKILLS:
+            continue
         if pattern.search(cleaned) or (check_go_title and _GO_TITLE_RE.search(title_clean)):
             found.append(name)
     return found
 
 
 def classify_seniority(raw_summary: str) -> str:
+    _, meta = _parse_bracket_meta(raw_summary)
+    nivel = meta.get("nivel", "").lower()
+    if nivel:
+        if any(w in nivel for w in ("semi", "ssr", "mid")):
+            return "mid"
+        if any(w in nivel for w in ("junior", "jr", "trainee", "intern", "entry")):
+            return "jr"
+        if any(w in nivel for w in ("senior", "sr", "lead", "staff", "principal", "architect", "manager", "head")):
+            return "sr"
     cleaned = searchable_signal_text(raw_summary)
     if _JR_RE.search(cleaned):
         return "jr"
+    if _MID_EXPLICIT_RE.search(cleaned):
+        return "mid"
     if _SR_RE.search(cleaned):
         return "sr"
     return "mid"
+
+
+def freshness_info(event_date: date) -> tuple[int, str, bool]:
+    age_days = max(0, (date.today() - event_date).days)
+    if age_days == 0:
+        label = "Hoy"
+    elif age_days == 1:
+        label = "Hace 1 día"
+    elif age_days < 7:
+        label = f"Hace {age_days} días"
+    elif age_days < 14:
+        label = "Hace 1 semana"
+    elif age_days < 30:
+        label = f"Hace {age_days // 7} semanas"
+    elif age_days < 60:
+        label = "Hace 1 mes"
+    else:
+        label = f"Hace {age_days // 30} meses"
+    return age_days, label, age_days > 45
 
 
 def _norm_company(name: str) -> str:
@@ -291,7 +476,10 @@ def _build_pulse_context(conn: psycopg.Connection[Any]) -> dict[str, Any]:
 
         cur.execute(
             """
-            SELECT country, it_area, COUNT(*)::DOUBLE PRECISION
+            SELECT
+                country,
+                it_area,
+                COUNT(DISTINCT COALESCE(SUBSTRING(raw_summary FROM 'https?://[^[:space:]]+'), dedup_hash))::DOUBLE PRECISION
             FROM market_signals
             WHERE signal_type = 'hiring_demand'
               AND source <> 'indeed_hiring_lab'
@@ -357,13 +545,12 @@ def _resolve_pulse(
     }
 
 
-def _extract_company_from_slug(url: str | None) -> str | None:
-    if not url or "getonbrd.com/jobs/" not in url:
-        return None
-    slug = url.split("/jobs/", 1)[1].split("?", 1)[0].strip("/")
-    parts = [p for p in slug.split("-") if p]
-    if len(parts) < 3:
-        return None
+def _detect_city(searchable: str, meta: dict[str, str]) -> str | None:
+    if meta.get("ciudad"):
+        return meta["ciudad"][:40]
+    for city, pat in _CITY_PATTERNS:
+        if pat.search(searchable):
+            return city
     return None
 
 
@@ -372,8 +559,9 @@ def parse_offer_metadata(
     country: str,
     raw_summary: str,
     url: str | None,
-) -> tuple[str, str, str]:
-    text, _ = extract_url_and_summary(raw_summary)
+) -> dict[str, Any]:
+    without_meta, meta = _parse_bracket_meta(raw_summary)
+    text, _ = extract_url_and_summary(without_meta)
     is_salary_row = text.startswith("Salario ")
     clean = re.sub(r"^Salario\s+", "", text).strip()
 
@@ -414,24 +602,55 @@ def parse_offer_metadata(
             title = title_no_tail
 
         if not company:
-            slug_co = _extract_company_from_slug(url)
-            if slug_co:
-                company = slug_co
-            else:
-                company = translate_source(source)
+            company = translate_source(source)
 
     title = re.sub(r"\s+", " ", title).strip(" -—|:") or clean[:100]
     company = re.sub(r"\s+", " ", company).strip(" -—|:") or translate_source(source)
 
     searchable = searchable_signal_text(raw_summary)
-    if source in ("remotive", "remoteok", "himalayas") or country == "GLOBAL" or _REMOTE_RE.search(searchable):
+    city = _detect_city(searchable, meta)
+    country_es = translate_country(country)
+    location_es = f"{city}, {country_es}" if city and country != "GLOBAL" else (city or country_es)
+
+    # Modalidad precisa (incluye 'No especificado')
+    meta_mod = meta.get("mod", "").strip()
+    if meta_mod in ("Remoto", "Híbrido", "Presencial"):
+        modality = meta_mod
+    elif source in ("remotive", "remoteok", "himalayas", "jobicy", "weworkremotely") or country == "GLOBAL":
         modality = "Remoto"
     elif _HYBRID_RE.search(searchable):
         modality = "Híbrido"
-    else:
+    elif _REMOTE_RE.search(searchable) and not _NO_REMOTE_RE.search(searchable):
+        modality = "Remoto"
+    elif _ONSITE_RE.search(searchable):
         modality = "Presencial"
+    elif source == "chiletrabajos" and city:
+        modality = "Presencial"
+    else:
+        modality = "No especificado"
 
-    return title[:120], company[:60], modality
+    # Requisito de Inglés
+    meta_lang = meta.get("idioma", "").lower()
+    if "b2" in meta_lang or "c1" in meta_lang or "inglés" in meta_lang:
+        english_required = "B2+"
+    elif source in ("hn_whoishiring", "remoteok", "remotive", "weworkremotely", "himalayas", "jobicy", "devitjobs_us", "devitjobs_uk"):
+        english_required = "B2+"
+    elif _ENGLISH_REQ_RE.search(searchable):
+        english_required = "B2+"
+    elif country not in _SPANISH_COUNTRIES and not _SPANISH_TITLE_RE.search(title):
+        english_required = "B2+"
+    else:
+        english_required = "A1+"
+
+    return {
+        "title": title[:120],
+        "company": company[:60],
+        "modality": modality,
+        "city": city,
+        "location_es": location_es,
+        "english_required": english_required,
+        "clean_summary": text,
+    }
 
 
 def _round_opt(val: Any) -> float | None:
@@ -500,7 +719,8 @@ def get_region_area_summary(
                 COALESCE(SUM(r.metric_value) FILTER (WHERE r.signal_type = 'hiring_demand' AND r.metric_unit = 'headcount'), 0)::DOUBLE PRECISION AS recent_hc,
                 COALESCE(SUM(r.metric_value) FILTER (WHERE r.signal_type = 'hiring_demand' AND r.metric_unit = 'headcount' AND r.event_date < b.midpoint_date), 0)::DOUBLE PRECISION AS first_half_hc,
                 COALESCE(SUM(r.metric_value) FILTER (WHERE r.signal_type = 'hiring_demand' AND r.metric_unit = 'headcount' AND r.event_date >= b.midpoint_date), 0)::DOUBLE PRECISION AS second_half_hc,
-                COUNT(*) FILTER (WHERE r.signal_type = 'hiring_demand' AND r.source <> 'indeed_hiring_lab')::BIGINT AS offer_count,
+                COUNT(DISTINCT COALESCE(SUBSTRING(r.raw_summary FROM 'https?://[^[:space:]]+'), r.dedup_hash))
+                    FILTER (WHERE r.signal_type = 'hiring_demand' AND r.source <> 'indeed_hiring_lab')::BIGINT AS offer_count,
                 COUNT(*) FILTER (WHERE r.signal_type = 'hiring_demand')::BIGINT AS demand_signals,
                 COALESCE(SUM(r.metric_value) FILTER (WHERE r.signal_type = 'layoff'), 0)::DOUBLE PRECISION AS total_layoffs,
                 COALESCE(SUM(r.metric_value) FILTER (WHERE r.signal_type = 'layoff' AND r.ai_related), 0)::DOUBLE PRECISION AS ai_layoffs,
@@ -574,8 +794,6 @@ def get_region_area_summary(
             cur.execute(sql_band, band_params)
             band_row = cur.fetchone()
 
-    import math
-
     summaries: list[dict[str, Any]] = []
     for r in area_rows:
         it_area = str(r[0])
@@ -592,6 +810,7 @@ def get_region_area_summary(
         inv_signals = int(r[11] or 0)
         sal_samples = int(r[12] or 0)
         insufficient = sal_samples < 3
+        small_sample = 3 <= sal_samples < 10
         avg_ai_exp = float(r[17]) if r[17] is not None else 5.0
 
         vol_weight = 1.0 if recent_pct > 0 else min(1.0, recent_hc / 15.0)
@@ -628,6 +847,7 @@ def get_region_area_summary(
                 "avg_ai_exposure_pct": round(min(100.0, max(5.0, avg_ai_exp * 10.0)), 1),
                 "salary_samples": sal_samples,
                 "insufficient_sample": insufficient,
+                "small_sample": small_sample,
                 "p10_salary": None if insufficient else _round_opt(r[14]),
                 "median_salary": None if insufficient else _round_opt(r[15]),
                 "p90_salary": None if insufficient else _round_opt(r[16]),
@@ -642,6 +862,7 @@ def get_region_area_summary(
     region_band = {
         "samples": b_samples,
         "insufficient_sample": b_insuff,
+        "small_sample": 3 <= b_samples < 10,
         "avg": None if b_insuff else _round_opt(band_row[1]),
         "p10": None if b_insuff else _round_opt(band_row[2]),
         "p50": None if b_insuff else _round_opt(band_row[3]),
@@ -674,7 +895,8 @@ def get_history_series(
         monthly AS (
             SELECT
                 DATE_TRUNC('month', m.event_date)::DATE AS m_start,
-                COUNT(*) FILTER (WHERE m.signal_type = 'hiring_demand' AND m.source <> 'indeed_hiring_lab')::BIGINT AS offer_volume,
+                COUNT(DISTINCT COALESCE(SUBSTRING(m.raw_summary FROM 'https?://[^[:space:]]+'), m.dedup_hash))
+                    FILTER (WHERE m.signal_type = 'hiring_demand' AND m.source <> 'indeed_hiring_lab')::BIGINT AS offer_volume,
                 COUNT(*) FILTER (WHERE m.signal_type = 'hiring_demand')::BIGINT AS demand_total,
                 COUNT(*) FILTER (WHERE m.signal_type = 'salary' AND m.metric_value BETWEEN 300 AND 25000)::BIGINT AS salary_samples,
                 PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY m.metric_value)
@@ -742,6 +964,7 @@ def get_history_series(
                 "demand_signals_total": demand_total,
                 "salary_samples": sal_n,
                 "insufficient_salary_sample": insuff,
+                "small_sample": 3 <= sal_n < 10,
                 "median_salary_usd": med_sal,
                 "offer_pct_change": offer_pct,
                 "salary_pct_change": sal_pct,
@@ -807,8 +1030,14 @@ def get_skills_analytics(
     dsn: str,
     region: str = "chile",
     days: int = 90,
+    area: str | None = None,
+    include_all: bool = False,
 ) -> dict[str, Any]:
+    area_code = resolve_area_param(area)
     clauses, reg_params = region_sql_clause(region)
+    if area_code:
+        clauses.append("it_area = %s")
+        reg_params.append(area_code)
     where_reg = f"AND {' AND '.join(clauses)}" if clauses else ""
 
     sql = f"""
@@ -828,11 +1057,19 @@ def get_skills_analytics(
             cur.execute(sql, [days * 2] + reg_params)
             rows = cur.fetchall()
 
+    allowed_skills: set[str] | None = None
+    if area_code and area_code in AREA_SKILLS_MAP:
+        allowed_skills = set(AREA_SKILLS_MAP[area_code])
+    elif not include_all:
+        allowed_skills = set(CORE_15_SKILLS)
+
+    specs_to_use = [s for s in SKILL_SPECS if allowed_skills is None or s[0] in allowed_skills]
+
     curr_offer_keys: set[str] = set()
     curr_sal_count = 0
     stats: dict[str, dict[str, Any]] = {
         name: {"curr_offers": set(), "prev_mentions": 0, "curr_mentions": 0, "salaries": []}
-        for name, _, _ in SKILL_SPECS
+        for name, _, _ in specs_to_use
     }
 
     for ev_date, stype, mval, raw_summary in rows:
@@ -847,11 +1084,13 @@ def get_skills_analytics(
             elif stype == "salary" and 300 <= float(mval or 0) <= 25000:
                 curr_sal_count += 1
 
-        matched = extract_skills(raw)
+        matched = extract_skills(raw, only_core=False)
         if not matched:
             continue
 
         for sk in matched:
+            if sk not in stats:
+                continue
             bucket = stats[sk]
             if is_curr:
                 bucket["curr_mentions"] += 1
@@ -864,7 +1103,7 @@ def get_skills_analytics(
 
     total_active_offers = len(curr_offer_keys)
     items: list[dict[str, Any]] = []
-    for name, _, _ in SKILL_SPECS:
+    for name, _, _ in specs_to_use:
         b = stats[name]
         offer_m = len(b["curr_offers"])
         mentions = b["curr_mentions"]
@@ -884,6 +1123,7 @@ def get_skills_analytics(
                 "growth_pct": growth_pct,
                 "salary_samples": sal_n,
                 "insufficient_sample": insuff,
+                "small_sample": 3 <= sal_n < 10,
                 "p10_salary_usd": None if insuff else round(_percentile(sals, 0.10), 2),
                 "median_salary_usd": None if insuff else round(_percentile(sals, 0.50), 2),
                 "p90_salary_usd": None if insuff else round(_percentile(sals, 0.90), 2),
@@ -895,6 +1135,7 @@ def get_skills_analytics(
     return {
         "region": region,
         "days": days,
+        "area": area_code or "all",
         "total_active_offers": total_active_offers,
         "total_salary_samples": curr_sal_count,
         "skills": items,
@@ -910,12 +1151,13 @@ def get_seniority_analytics(
     where_reg = f"AND {' AND '.join(clauses)}" if clauses else ""
 
     sql = f"""
-        SELECT it_area, signal_type, metric_value, raw_summary
+        SELECT it_area, signal_type, metric_value, raw_summary, dedup_hash
         FROM market_signals
         WHERE signal_type IN ('hiring_demand', 'salary')
           AND source <> 'indeed_hiring_lab'
           AND event_date >= CURRENT_DATE - make_interval(days => %s)
-          {where_reg};
+          {where_reg}
+        ORDER BY event_date DESC, id DESC;
     """
 
     with psycopg.connect(dsn, connect_timeout=4) as conn:
@@ -923,9 +1165,14 @@ def get_seniority_analytics(
             cur.execute(sql, [days] + reg_params)
             rows = cur.fetchall()
 
+    seen_offers: set[str] = set()
+    seen_sals: set[str] = set()
     buckets: dict[str, dict[str, Any]] = {}
-    for area, stype, mval, raw_summary in rows:
-        lvl = classify_seniority(str(raw_summary))
+    for area, stype, mval, raw_summary, dhash in rows:
+        raw_s = str(raw_summary)
+        _, url = extract_url_and_summary(raw_s)
+        key = f"{area}|{url or dhash}"
+        lvl = classify_seniority(raw_s)
         d = buckets.setdefault(
             area,
             {
@@ -934,8 +1181,15 @@ def get_seniority_analytics(
             },
         )
         if stype == "hiring_demand":
+            if key in seen_offers:
+                continue
+            seen_offers.add(key)
             d["offers"][lvl] += 1
         elif stype == "salary" and 300 <= float(mval or 0) <= 25000:
+            if url and key in seen_sals:
+                continue
+            if url:
+                seen_sals.add(key)
             v = float(mval)
             d["sals"][lvl].append(v)
             d["sals"]["all"].append(v)
@@ -949,6 +1203,7 @@ def get_seniority_analytics(
             "offers": offers_n,
             "salary_samples": n,
             "insufficient_sample": insuff,
+            "small_sample": 3 <= n < 10,
             "p10_usd": None if insuff else round(_percentile(vals, 0.10), 2),
             "median_usd": None if insuff else round(_percentile(vals, 0.50), 2),
             "p90_usd": None if insuff else round(_percentile(vals, 0.90), 2),
@@ -1016,6 +1271,7 @@ def _area_salary_refs(conn: psycopg.Connection[Any], region: str, country: str |
             cnt = int(n or 0)
             refs[area] = {
                 "samples": cnt,
+                "small_sample": 3 <= cnt < 10,
                 "p10": _round_opt(p10) if cnt >= 3 else None,
                 "p50": _round_opt(p50) if cnt >= 3 else None,
                 "p90": _round_opt(p90) if cnt >= 3 else None,
@@ -1084,7 +1340,7 @@ def get_enriched_signals(
         params.extend([like, like, like, like])
 
     where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-    fetch_limit = min(limit * 2, 600) if is_job_feed else limit
+    fetch_limit = min(limit * 3, 900) if is_job_feed else limit
     sql = f"""
         SELECT
             id, event_date, source, country, it_area, signal_type,
@@ -1113,36 +1369,49 @@ def get_enriched_signals(
             summary_es, url = extract_url_and_summary(raw_s)
             key = url or f"id:{sid}"
             sal_val = float(mval) if stype == "salary" and 300 <= float(mval or 0) <= 25000 else None
+            meta = parse_offer_metadata(src, ctry, raw_s, url)
+            all_sk = extract_skills(raw_s, only_core=False)
 
             if key in by_url:
                 item = by_url[key]
                 if sal_val is not None and item["salary_usd"] is None:
                     item["salary_usd"] = round(sal_val, 2)
+                # Prefer enriched metadata (longer tags / explicit modality)
+                if "[" in raw_s and item["modality"] == "No especificado" and meta["modality"] != "No especificado":
+                    item["modality"] = meta["modality"]
+                if not item["city"] and meta["city"]:
+                    item["city"] = meta["city"]
+                    item["location_es"] = meta["location_es"]
+                if item["english_required"] != "B2+" and meta["english_required"] == "B2+":
+                    item["english_required"] = "B2+"
                 if stype == "hiring_demand" and item["signal_type"] == "salary":
-                    title, company, modality = parse_offer_metadata(src, ctry, raw_s, url)
-                    item["title"] = title
-                    item["company"] = company
-                    item["modality"] = modality
+                    item["title"] = meta["title"]
+                    item["company"] = meta["company"]
                     item["signal_type"] = "hiring_demand"
                     item["signal_type_es"] = translate_signal_type("hiring_demand")
-                    item["summary"] = summary_es
-                for sk in extract_skills(raw_s):
+                    item["summary"] = meta["clean_summary"]
+                for sk in all_sk:
                     if sk not in item["skills"]:
                         item["skills"].append(sk)
                 continue
 
-            title, company, modality = parse_offer_metadata(src, ctry, raw_s, url)
             sen_key = classify_seniority(raw_s)
-            pulse = _resolve_pulse(pulse_ctx, company, ctry, area)
-            ref = area_refs.get(area, {"p10": None, "p50": None, "p90": None})
+            pulse = _resolve_pulse(pulse_ctx, meta["company"], ctry, area)
+            ref = area_refs.get(area, {"p10": None, "p50": None, "p90": None, "samples": 0, "small_sample": False})
+            age_days, fresh_label, expired = freshness_info(ev_dt)
 
             item = {
                 "id": int(sid),
                 "event_date": ev_dt.isoformat(),
+                "age_days": age_days,
+                "freshness_label": fresh_label,
+                "possibly_expired": expired,
                 "source": src,
                 "source_es": translate_source(src),
                 "country": ctry,
                 "country_es": translate_country(ctry),
+                "city": meta["city"],
+                "location_es": meta["location_es"],
                 "region_group": "Chile" if ctry == "CL" else ("LATAM" if ctry in LATAM_COUNTRIES else "Global"),
                 "it_area": area,
                 "it_area_es": translate_area(area),
@@ -1153,18 +1422,20 @@ def get_enriched_signals(
                 "metric_unit_es": METRIC_UNIT_NAMES_ES.get(munit, munit),
                 "ai_related": bool(ai_rel),
                 "ai_exposure_score": ai_exp,
-                "summary": summary_es,
+                "summary": meta["clean_summary"],
                 "url": url,
-                "title": title,
-                "company": company,
+                "title": meta["title"],
+                "company": meta["company"],
                 "seniority": SENIORITY_SHORT_ES[sen_key],
                 "seniority_key": sen_key,
-                "modality": modality,
-                "skills": extract_skills(raw_s),
+                "modality": meta["modality"],
+                "english_required": meta["english_required"],
+                "skills": all_sk,
                 "salary_usd": round(sal_val, 2) if sal_val is not None else None,
                 "area_p10": ref["p10"],
                 "area_p50": ref["p50"],
                 "area_p90": ref["p90"],
+                "area_salary_samples": ref["samples"],
                 "pulse_state": pulse["state"],
                 "pulse_badge": pulse["badge"],
                 "pulse_detail": pulse["detail"],
@@ -1178,20 +1449,26 @@ def get_enriched_signals(
             sid, ev_dt, src, ctry, area, stype, mval, munit, ai_rel, ai_exp, raw = row
             raw_s = str(raw)
             summary_es, url = extract_url_and_summary(raw_s)
-            title, company, modality = parse_offer_metadata(src, ctry, raw_s, url)
+            meta = parse_offer_metadata(src, ctry, raw_s, url)
             sen_key = classify_seniority(raw_s)
-            pulse = _resolve_pulse(pulse_ctx, company, ctry, area)
-            ref = area_refs.get(area, {"p10": None, "p50": None, "p90": None})
+            pulse = _resolve_pulse(pulse_ctx, meta["company"], ctry, area)
+            ref = area_refs.get(area, {"p10": None, "p50": None, "p90": None, "samples": 0, "small_sample": False})
             sal_val = float(mval) if stype == "salary" and 300 <= float(mval or 0) <= 25000 else None
+            age_days, fresh_label, expired = freshness_info(ev_dt)
 
             signals.append(
                 {
                     "id": int(sid),
                     "event_date": ev_dt.isoformat(),
+                    "age_days": age_days,
+                    "freshness_label": fresh_label,
+                    "possibly_expired": expired,
                     "source": src,
                     "source_es": translate_source(src),
                     "country": ctry,
                     "country_es": translate_country(ctry),
+                    "city": meta["city"],
+                    "location_es": meta["location_es"],
                     "region_group": "Chile" if ctry == "CL" else ("LATAM" if ctry in LATAM_COUNTRIES else "Global"),
                     "it_area": area,
                     "it_area_es": translate_area(area),
@@ -1202,18 +1479,20 @@ def get_enriched_signals(
                     "metric_unit_es": METRIC_UNIT_NAMES_ES.get(munit, munit),
                     "ai_related": bool(ai_rel),
                     "ai_exposure_score": ai_exp,
-                    "summary": summary_es,
+                    "summary": meta["clean_summary"],
                     "url": url,
-                    "title": title,
-                    "company": company,
+                    "title": meta["title"],
+                    "company": meta["company"],
                     "seniority": SENIORITY_SHORT_ES[sen_key],
                     "seniority_key": sen_key,
-                    "modality": modality,
-                    "skills": extract_skills(raw_s),
+                    "modality": meta["modality"],
+                    "english_required": meta["english_required"],
+                    "skills": extract_skills(raw_s, only_core=False),
                     "salary_usd": round(sal_val, 2) if sal_val is not None else None,
                     "area_p10": ref["p10"],
                     "area_p50": ref["p50"],
                     "area_p90": ref["p90"],
+                    "area_salary_samples": ref["samples"],
                     "pulse_state": pulse["state"],
                     "pulse_badge": pulse["badge"],
                     "pulse_detail": pulse["detail"],
@@ -1394,16 +1673,16 @@ def search_market(dsn: str, q: str = "", limit: int = 20) -> dict[str, Any]:
             break
         raw_s = str(raw)
         summary_es, url = extract_url_and_summary(raw_s)
-        title, company, _ = parse_offer_metadata(src, ctry, raw_s, url)
+        meta = parse_offer_metadata(src, ctry, raw_s, url)
         kind, kind_es = kind_map.get(stype, ("job", SIGNAL_TYPE_NAMES_ES.get(stype, stype)))
-        display_title = title if stype in ("hiring_demand", "salary") else summary_es[:110]
+        display_title = meta["title"] if stype in ("hiring_demand", "salary") else summary_es[:110]
         results.append(
             {
                 "kind": kind,
                 "kind_es": kind_es,
                 "id": int(sid),
                 "title": display_title,
-                "subtitle": f"{company} · {translate_country(ctry)} · {translate_area(area)}",
+                "subtitle": f"{meta['company']} · {meta['location_es']} · {translate_area(area)}",
                 "country": ctry,
                 "country_es": translate_country(ctry),
                 "it_area": area,

@@ -139,6 +139,10 @@ SOURCE_NAMES_ES: dict[str, str] = {
     "devitjobs_uk": "DevITjobs UK",
     "swissdevjobs_ch": "SwissDevJobs CH",
     "himalayas": "Himalayas",
+    "chiletrabajos": "ChileTrabajos TI",
+    "jobicy": "Jobicy LATAM",
+    "weworkremotely": "WeWorkRemotely",
+    "adzuna": "Adzuna",
 }
 
 AREA_TRENDS_30D_VIEW_SQL = """

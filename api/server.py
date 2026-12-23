@@ -620,9 +620,17 @@ def api_history(
 def api_skills(
     region: Literal["chile", "latam", "global"] = "chile",
     days: int = Query(default=90, ge=7, le=365),
+    area: str | None = Query(default=None, max_length=40),
+    include_all: bool = Query(default=False),
 ) -> dict[str, Any]:
     try:
-        return get_skills_analytics(_get_dsn(), region=region, days=days)
+        return get_skills_analytics(
+            _get_dsn(),
+            region=region,
+            days=days,
+            area=area,
+            include_all=include_all,
+        )
     except Exception as exc:
         raise HTTPException(
             status_code=503,

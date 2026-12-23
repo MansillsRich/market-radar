@@ -15,11 +15,94 @@
     { code: 'General Tech', label: 'Tecnología General' },
   ];
 
-  const ALL_SKILLS = [
-    'Python', 'AWS', 'Docker', 'Kubernetes', 'Java',
-    'TypeScript', 'React', 'Node.js', 'Go', 'SQL',
-    'PostgreSQL', 'Terraform', 'LLM / IA', 'Spring Boot', 'FastAPI',
-  ];
+  const AREA_SKILLS_MAP = {
+    'Backend': [
+      'Python', 'Java', 'Node.js', 'Go', 'C# / .NET', 'FastAPI',
+      'Spring Boot', 'PostgreSQL', 'Redis', 'Docker', 'AWS',
+      'Microservicios', 'GraphQL', 'REST API',
+    ],
+    'Frontend': [
+      'TypeScript', 'JavaScript', 'React', 'Next.js', 'Vue', 'Angular',
+      'Tailwind CSS', 'HTML/CSS', 'Testing (Jest/Playwright)', 'Figma', 'GraphQL',
+    ],
+    'Data Engineering': [
+      'SQL', 'Python', 'Spark', 'Airflow', 'dbt', 'Power BI',
+      'Tableau', 'Snowflake', 'BigQuery', 'Databricks', 'AWS/GCP', 'ETL',
+    ],
+    'AI/ML': [
+      'Python', 'PyTorch', 'TensorFlow', 'Scikit-learn', 'LLM / IA',
+      'LangChain', 'Hugging Face', 'MLOps', 'FastAPI', 'Vector DBs', 'AWS SageMaker',
+    ],
+    'Generative AI': [
+      'Python', 'LLM / IA', 'LangChain', 'PyTorch', 'Hugging Face',
+      'MLOps', 'FastAPI', 'Vector DBs', 'AWS SageMaker', 'Docker',
+    ],
+    'DevOps/Cloud': [
+      'AWS', 'Azure', 'GCP', 'Docker', 'Kubernetes', 'Terraform',
+      'CI/CD (GitHub Actions)', 'Linux', 'Prometheus/Grafana', 'Ansible', 'Python',
+    ],
+    'Cybersecurity': [
+      'SIEM', 'SOC', 'Pentesting', 'OWASP', 'Cloud Security (IAM)',
+      'DevSecOps', 'ISO 27001', 'Zero Trust', 'Python', 'Linux', 'Redes/Firewalls',
+    ],
+    'QA/Testing': [
+      'Selenium', 'Playwright', 'Cypress', 'Postman', 'JUnit/Pytest',
+      'CI/CD (GitHub Actions)', 'Performance Testing (JMeter/k6)', 'SQL', 'API Testing',
+    ],
+    'IT Support': [
+      'Linux', 'Windows Server', 'Active Directory', 'Redes TCP/IP',
+      'Help Desk / ITIL', 'Cloud M365/Google Workspace', 'Bash/PowerShell', 'Virtualización',
+    ],
+    'General Tech': [
+      'Python', 'SQL', 'AWS', 'Docker', 'JavaScript', 'TypeScript',
+      'React', 'Linux', 'LLM / IA', 'REST API',
+    ],
+  };
+
+  const ALL_SKILLS = [...new Set(Object.values(AREA_SKILLS_MAP).flat())];
+
+  const AREA_ADJACENCY = {
+    'Backend': ['DevOps/Cloud', 'Data Engineering'],
+    'Frontend': ['QA/Testing'],
+    'Data Engineering': ['AI/ML', 'Generative AI', 'Backend'],
+    'AI/ML': ['Generative AI', 'Data Engineering'],
+    'Generative AI': ['AI/ML', 'Data Engineering'],
+    'DevOps/Cloud': ['Backend', 'Cybersecurity', 'IT Support'],
+    'Cybersecurity': ['DevOps/Cloud', 'IT Support'],
+    'QA/Testing': ['Backend', 'Frontend'],
+    'IT Support': ['DevOps/Cloud', 'Cybersecurity'],
+    'General Tech': ['Backend', 'Frontend', 'Data Engineering', 'DevOps/Cloud'],
+  };
+
+  const SKILL_EQUIV = {
+    'LLMs / RAG': ['LLM / IA'],
+    'LLM / IA': ['LLMs / RAG'],
+    'AWS/GCP': ['AWS', 'GCP'],
+    'AWS': ['AWS/GCP'],
+    'GCP': ['AWS/GCP'],
+    'Python/Bash': ['Python', 'Bash/PowerShell'],
+    'Testing (Jest/Playwright)': ['Playwright', 'Cypress'],
+    'Playwright': ['Testing (Jest/Playwright)'],
+  };
+
+  const DEGREE_BONUS = {
+    'Técnico en Informática / Programación': -0.02,
+    'Analista Programador': 0.0,
+    'Analista de Datos / Business Intelligence': 0.0,
+    'Ingeniero en Informática / Computación / Software': 0.04,
+    'Ingeniero Civil Industrial / Matemático / Estadístico': 0.04,
+    'Ciencias de la Computación (Licenciatura)': 0.04,
+    'Magíster / Postgrado en Datos, IA o TI': 0.08,
+    'Bootcamp / Autodidacta con Portafolio': -0.03,
+    'Certificaciones Cloud / Seguridad (AWS, Azure, GCP, CompTIA)': 0.05,
+  };
+
+  const ENG_LABELS = {
+    A1: 'Básico (A1–A2)',
+    B1: 'Intermedio (B1)',
+    B2: 'Avanzado Conversacional (B2)',
+    C1: 'Fluido / Bilingüe (C1–C2)',
+  };
 
   const REG_LABEL = {
     chile: 'Chile',
@@ -39,7 +122,8 @@
   let statusData = null;
   let pipelinePollTimer = null;
   let toastTimer = null;
-  let userSkills = new Set(['Python', 'PostgreSQL', 'AWS', 'FastAPI', 'SQL']);
+  let userSkills = new Set(['Python', 'AWS', 'PostgreSQL']);
+  let lastProfileArea = 'Backend';
   let lastProfileSummary = null;
   let currentJobs = [];
   let cachedOffersForProfile = {};
@@ -553,8 +637,8 @@
           return `
             <div>
               <div class="flex justify-between text-xs font-semibold mb-1.5">
-                <span>${esc(it.it_area_es)} <span class="font-mono text-[10px] text-[var(--ink-3)]">(n=${it.salary_samples})</span></span>
-                <span class="font-mono tabular">${fmtMoney(it.median_salary)}</span>
+                <span class="truncate pr-2">${esc(it.it_area_es)} <span class="font-mono text-[10px] ${it.small_sample ? 'text-amber-500 dark:text-amber-400' : 'text-[var(--ink-3)]'}">(${it.small_sample ? `Muestra pequeña · n=${it.salary_samples}` : `n=${it.salary_samples}`})</span></span>
+                <span class="font-mono tabular shrink-0">${fmtMoney(it.median_salary)}</span>
               </div>
               <div class="relative h-2 rounded-full bg-zinc-200 dark:bg-zinc-800">
                 <div class="absolute top-0 h-full rounded-full ${colSoft}" style="left:${(it.p10_salary / maxScale * 100).toFixed(1)}%;width:${Math.max(4, (it.p90_salary - it.p10_salary) / maxScale * 100).toFixed(1)}%"></div>
@@ -820,6 +904,7 @@
         const band = sInfo?.bands?.[expLvl] || { insufficient_sample: true, salary_samples: 0, offers: 0 };
         const dist = sInfo?.distribution_pct || { jr: 0, mid: 0, sr: 0 };
         const insuff = band.insufficient_sample || band.median_usd === null;
+        const small = !insuff && (band.small_sample || (band.salary_samples >= 3 && band.salary_samples < 10));
         const scoreStr = `${a.opportunity_score >= 0 ? '+' : ''}${a.opportunity_score.toFixed(1)}`;
         const scoreCol = a.opportunity_score >= 0 ? 'text-emerald-500 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400';
 
@@ -827,8 +912,8 @@
           ? `
             <div class="relative h-2 rounded-full bg-zinc-200 dark:bg-zinc-800/80 mb-1.5"></div>
             <div class="flex justify-between font-mono text-[10px] text-[var(--ink-3)] tabular">
-              <span>Muestra insuficiente (&lt;3)</span>
-              <span>n=${band.salary_samples || 0}</span>
+              <span>Muestra insuficiente (n=${band.salary_samples || 0})</span>
+              <span>mín. 3</span>
             </div>
           `
           : `
@@ -838,6 +923,7 @@
             </div>
             <div class="flex justify-between font-mono text-[10px] text-[var(--ink-3)] tabular">
               <span>P10 ${fmtMoney(band.p10_usd)}</span>
+              ${small ? `<span class="text-amber-500 dark:text-amber-400">Muestra pequeña · n=${band.salary_samples}</span>` : ''}
               <span>P90 ${fmtMoney(band.p90_usd)}</span>
             </div>
           `;
@@ -882,6 +968,7 @@
     const areaVal = $('job-area').value;
     const senVal = $('job-sen').value;
     const modVal = $('job-mod').value;
+    const freshDays = Number($('job-fresh')?.value || 30);
     const q = $('job-search').value.trim();
 
     document.querySelectorAll('.jreg-btn').forEach((b) => {
@@ -903,7 +990,12 @@
     grid.innerHTML = Array.from({ length: 6 }).map(() => '<div class="f-card rounded-2xl p-5 h-52 sk-line"></div>').join('');
 
     const apiReg = jobReg === 'all' ? 'global' : jobReg;
-    const params = new URLSearchParams({ type: 'job,salary', region: apiReg, limit: '160' });
+    const params = new URLSearchParams({
+      type: 'job,salary',
+      region: apiReg,
+      days_back: String(freshDays),
+      limit: '200',
+    });
     if (areaVal !== 'all') params.set('it_area', areaVal);
     if (q) params.set('q', q);
 
@@ -918,7 +1010,7 @@
 
       $('jobs-total-badge').textContent = `${currentJobs.length} ofertas`;
       if (!currentJobs.length) {
-        grid.innerHTML = '<div class="col-span-full f-card rounded-2xl p-10 text-center text-sm text-[var(--ink-2)]">Sin ofertas reales con estos filtros.</div>';
+        grid.innerHTML = '<div class="col-span-full f-card rounded-2xl p-10 text-center text-sm text-[var(--ink-2)]">Sin ofertas reales en esta ventana con los filtros seleccionados.</div>';
         return;
       }
 
@@ -926,6 +1018,14 @@
         const key = String(j.id);
         const isSaved = Boolean(savedJobs[key]);
         const status = savedJobs[key] || 'Guardada';
+        const locStr = j.location_es || j.country_es;
+        const freshCls = j.possibly_expired
+          ? 'bg-amber-500/15 text-amber-500 dark:text-amber-400'
+          : 'text-[var(--ink-3)]';
+        const freshBadge = j.possibly_expired
+          ? `⚠ Puede estar expirada · ${j.freshness_label || ''}`
+          : (j.freshness_label || j.event_date);
+
         const salHtml = j.salary_usd !== null
           ? `<div class="font-mono text-sm font-bold text-emerald-500 dark:text-emerald-400 tabular mt-3 mb-3">${fmtMoney(j.salary_usd)} /mes</div>`
           : j.area_p50 !== null
@@ -936,14 +1036,22 @@
           ? j.skills.slice(0, 4).map((s) => `<span class="px-2 py-0.5 rounded f-subtle font-mono text-[10px]">${esc(s)}</span>`).join('')
           : `<span class="px-2 py-0.5 rounded f-subtle font-mono text-[10px] text-[var(--ink-3)]">${esc(j.it_area_es)}</span>`;
 
+        const engChip = j.english_required === 'B2+'
+          ? '<span class="px-1.5 py-0.5 rounded font-mono text-[10px] bg-blue-500/10 text-blue-500 dark:text-blue-400">EN B2+</span>'
+          : '';
+
         return `
-          <article data-jid="${j.id}" class="job-card f-card rounded-2xl p-5 flex flex-col justify-between hover:border-blue-500/40 transition-all cursor-pointer">
+          <article data-jid="${j.id}" class="job-card f-card rounded-2xl p-5 flex flex-col justify-between hover:border-blue-500/40 transition-all cursor-pointer ${j.possibly_expired ? 'opacity-80' : ''}">
             <div>
-              <div class="flex items-center justify-between gap-2 mb-2.5">
-                <span class="font-mono text-[10px] px-2 py-0.5 rounded f-subtle truncate">${esc(j.country_es)} · ${esc(j.modality)}</span>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="font-mono text-[10px] px-2 py-0.5 rounded f-subtle truncate">${esc(locStr)} · ${esc(j.modality)}</span>
                 <button type="button" data-star="${j.id}" class="star-btn text-sm px-2 py-0.5 rounded-md f-subtle ${isSaved ? 'text-amber-400' : 'text-[var(--ink-3)]'} cursor-pointer" title="Guardar oferta">
                   ${isSaved ? '★' : '☆'}
                 </button>
+              </div>
+              <div class="flex items-center gap-1.5 mb-2 flex-wrap">
+                <span class="font-mono text-[10px] px-1.5 py-0.5 rounded ${freshCls}">${esc(freshBadge)}</span>
+                ${engChip}
               </div>
               <h3 class="font-display font-bold text-base leading-snug line-clamp-2">${esc(j.title)}</h3>
               <p class="text-xs text-[var(--ink-2)] mt-1 truncate">${esc(j.company)} · ${esc(j.seniority)} · ${esc(j.source_es)}</p>
@@ -1083,10 +1191,10 @@
 
       grid.innerHTML = list.map((t) => {
         const gCls = t.growth_pct >= 0 ? 'bg-emerald-500/10 text-emerald-500 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-500 dark:text-rose-400';
-        const medTxt = t.insufficient_sample ? 'Muestra insuficiente' : fmtMoney(t.median_salary_usd);
+        const medTxt = t.insufficient_sample ? `Muestra insuficiente (n=${t.salary_samples})` : fmtMoney(t.median_salary_usd);
         const subRange = t.insufficient_sample
-          ? `n=${t.salary_samples} (<3 muestras)`
-          : `P10 ${fmtMoney(t.p10_salary_usd)} · P90 ${fmtMoney(t.p90_salary_usd)} (n=${t.salary_samples})`;
+          ? `Se requieren ≥3 muestras salariales`
+          : `${t.small_sample ? `Muestra pequeña · ` : ''}P10 ${fmtMoney(t.p10_salary_usd)} · P90 ${fmtMoney(t.p90_salary_usd)} (n=${t.salary_samples})`;
 
         return `
           <div class="f-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
@@ -1290,34 +1398,156 @@
   }
 
   // ===================== VISTA 5: MI PERFIL & MATCH =====================
+  function userHasSkill(skillName, skillSet) {
+    if (skillSet.has(skillName)) return true;
+    const eq = SKILL_EQUIV[skillName] || [];
+    return eq.some((alt) => skillSet.has(alt));
+  }
+
   function calcJobMatch(job, prof) {
     const jSkills = job.skills || [];
-    const matched = jSkills.filter((s) => prof.skills.has(s));
-    const missing = jSkills.filter((s) => !prof.skills.has(s));
-    const sScore = jSkills.length > 0 ? (matched.length / jSkills.length) * 52 : 24;
-    const aScore = job.it_area === prof.area ? 24 : 6;
+    const matched = jSkills.filter((s) => userHasSkill(s, prof.skills));
+    const missingSkills = jSkills.filter((s) => !userHasSkill(s, prof.skills));
+    const gaps = [];
+
+    // 1. Área / Especialidad (40%)
+    let areaMult = 0.15;
+    if (job.it_area === prof.area) {
+      areaMult = 1.0;
+    } else if ((AREA_ADJACENCY[prof.area] || []).includes(job.it_area)) {
+      areaMult = 0.5;
+      gaps.push(`Área adyacente: ${job.it_area_es}`);
+    } else {
+      gaps.push(`Área: ${job.it_area_es}`);
+    }
+    const areaPts = 40 * areaMult;
+
+    // 2. Stack Técnico (35%)
+    let stackRatio = 0;
+    let stackPts = 0;
+    if (jSkills.length > 0) {
+      stackRatio = matched.length / jSkills.length;
+      stackPts = stackRatio * 35;
+    } else {
+      stackPts = areaMult === 1.0 ? 19 : areaMult === 0.5 ? 10 : 3;
+    }
+
+    // 3. Ajuste de Seniority (15%) + topes estrictos
     const senOrder = { jr: 1, mid: 2, sr: 3 };
-    const jSen = job.seniority_key || 'mid';
-    const senScore = senOrder[prof.sen] >= senOrder[jSen] ? 16 : 7;
-    const regKey = job.country === 'CL' ? 'chile' : ['AR', 'MX', 'CO', 'PE', 'BR', 'UY', 'CR'].includes(job.country) ? 'latam' : 'global';
-    const regScore = regKey === prof.reg ? 8 : 4;
-    return { total: Math.min(98, Math.max(20, Math.round(sScore + aScore + senScore + regScore))), matched, missing };
+    const uSen = senOrder[prof.sen] || 2;
+    const jSen = senOrder[job.seniority_key || 'mid'] || 2;
+    let senPts = 15;
+    let cap = 98;
+    if (uSen === jSen) {
+      senPts = 15;
+    } else if (uSen > jSen) {
+      senPts = uSen - jSen === 1 ? 13.5 : 11.5;
+    } else if (jSen - uSen === 1) {
+      if (jSen === 3) {
+        senPts = 4.5;
+        const exceptional = areaMult === 1.0 && jSkills.length >= 2 && stackRatio >= 0.85;
+        cap = exceptional ? 70 : 66;
+        gaps.push('Exige Senior (5+ años)');
+      } else {
+        senPts = 5;
+        cap = 68;
+        gaps.push('Exige Semi-Senior');
+      }
+    } else {
+      senPts = 0;
+      cap = 44;
+      gaps.push('Exige Senior (5+ años)');
+    }
+
+    // 4. Modalidad + Idioma Inglés (10%: 5 inglés + 5 modalidad)
+    const engOrder = { A1: 1, B1: 2, B2: 3, C1: 4 };
+    const uEng = engOrder[prof.eng] || 3;
+    let engPts = 5;
+    let extraPen = 0;
+    const engMatchOk = job.english_required === 'B2+' && uEng >= 3;
+    if (job.english_required === 'B2+') {
+      if (uEng >= 3) {
+        engPts = 5;
+      } else if (uEng === 2) {
+        engPts = 1.5;
+        extraPen += 8;
+        gaps.push('Inglés B2+');
+      } else {
+        engPts = 0;
+        extraPen += 12;
+        gaps.push('Inglés B2+');
+      }
+    }
+
+    let modPts = 5;
+    if (prof.mod !== 'all') {
+      if (job.modality === prof.mod) {
+        modPts = 5;
+      } else if (job.modality === 'No especificado') {
+        modPts = 3.5;
+      } else {
+        modPts = 1;
+        if (prof.mod === 'Remoto' && job.modality === 'Presencial') extraPen += 6;
+        gaps.push(`Modalidad: ${job.modality}`);
+      }
+    }
+
+    const rawTotal = areaPts + stackPts + senPts + engPts + modPts - extraPen;
+    const total = Math.max(8, Math.min(cap, Math.round(rawTotal)));
+
+    return {
+      total,
+      areaPts: Math.round(areaPts),
+      stackPts: Math.round(stackPts),
+      senPts: Math.round(senPts),
+      fitPts: Math.round(engPts + modPts),
+      matched,
+      missingSkills,
+      gaps,
+      engMatchOk,
+      exactArea: areaMult === 1.0,
+    };
+  }
+
+  function syncSkillsForArea(areaCode) {
+    if (lastProfileArea === areaCode) return;
+    lastProfileArea = areaCode;
+    const areaList = AREA_SKILLS_MAP[areaCode] || AREA_SKILLS_MAP['Backend'];
+    const kept = [...userSkills].filter((s) => areaList.includes(s));
+    if (kept.length > 0) {
+      userSkills = new Set(kept);
+    } else {
+      userSkills = new Set(areaList.slice(0, 3));
+    }
   }
 
   async function renderProfile() {
+    const selectedArea = $('p-area').value || 'Backend';
+    syncSkillsForArea(selectedArea);
+
     const prof = {
-      area: $('p-area').value,
+      area: selectedArea,
       reg: $('p-reg').value,
       sen: $('p-sen').value,
       deg: $('p-deg').value,
+      eng: $('p-eng')?.value || 'B2',
+      mod: $('p-mod')?.value || 'all',
       years: Number($('p-years').value),
       skills: userSkills,
     };
 
+    const suggested = AREA_SKILLS_MAP[prof.area] || AREA_SKILLS_MAP['Backend'];
+    const displaySkills = [...new Set([...suggested, ...userSkills])];
+
+    const dl = $('p-skill-datalist');
+    if (dl) {
+      dl.innerHTML = ALL_SKILLS.map((s) => `<option value="${esc(s)}"></option>`).join('');
+    }
+
     $('p-years-lbl').textContent = `${prof.years} ${prof.years === 1 ? 'año' : 'años'}`;
     $('p-skills-count').textContent = `${userSkills.size} activas`;
 
-    $('p-skills-box').innerHTML = ALL_SKILLS.map((s) => {
+    $('p-skills-box').innerHTML = displaySkills.map((s) => {
       const on = userSkills.has(s);
       return `<button type="button" data-ps="${esc(s)}" class="ps-btn px-2.5 py-1 rounded-lg font-mono text-[11px] border transition-all cursor-pointer ${
         on ? 'bg-[#09090B] dark:bg-[#FAFAFA] text-[#FAFAFA] dark:text-[#09090B] border-transparent font-semibold' : 'f-subtle text-[var(--ink-2)]'
@@ -1332,12 +1562,22 @@
       });
     });
 
+    const langNote = $('p-lang-note');
+    if (langNote) {
+      if (prof.reg === 'global' && (prof.eng === 'A1' || prof.eng === 'B1')) {
+        langNote.textContent = '⚠ Para vacantes remotas en USD se exige habitualmente Inglés B2/C1. Tu estimación y Match reflejan esa barrera.';
+        langNote.classList.remove('hidden');
+      } else {
+        langNote.classList.add('hidden');
+      }
+    }
+
     try {
       const [tr, sen, skData, sigData] = await Promise.all([
         apiGet(`/api/trends?region=${encodeURIComponent(prof.reg)}&window_days=90`),
         apiGet(`/api/seniority?region=${encodeURIComponent(prof.reg)}&days=90`),
-        apiGet(`/api/skills?region=${encodeURIComponent(prof.reg)}&days=90`),
-        apiGet(`/api/signals?type=job,salary&region=${encodeURIComponent(prof.reg)}&limit=120`),
+        apiGet(`/api/skills?region=${encodeURIComponent(prof.reg)}&days=90&area=${encodeURIComponent(prof.area)}&include_all=true`),
+        apiGet(`/api/signals?type=job,salary&region=${encodeURIComponent(prof.reg)}&days_back=45&limit=180`),
       ]);
 
       const areaSum = (tr.area_summary || []).find((x) => x.it_area === prof.area);
@@ -1352,60 +1592,82 @@
       if (baseBand && baseBand.median_usd !== null) {
         const p10 = baseBand.p10_usd;
         const p90 = baseBand.p90_usd;
-        const factor = Math.min(0.95, Math.max(0.18, 0.42 + (prof.years * 0.035) + (userSkills.size * 0.018)));
+        const degAdj = DEGREE_BONUS[prof.deg] || 0;
+        const engAdj = prof.eng === 'C1' ? 0.10 : prof.eng === 'B2' ? 0.05 : prof.eng === 'A1' ? -0.05 : 0;
+        const globalPenalty = (prof.reg === 'global' && (prof.eng === 'A1' || prof.eng === 'B1')) ? -0.10 : 0;
+        const areaSkillHits = suggested.filter((s) => userSkills.has(s)).length;
+        const factor = Math.min(0.95, Math.max(0.12, 0.36 + (prof.years * 0.032) + (areaSkillHits * 0.022) + degAdj + engAdj + globalPenalty));
         const estMed = Math.round((p10 + (p90 - p10) * factor) / 25) * 25;
-        const pct = Math.min(95, Math.max(15, Math.round(factor * 100)));
+        const pct = Math.min(95, Math.max(12, Math.round(factor * 100)));
+        const small = baseBand.salary_samples >= 3 && baseBand.salary_samples < 10;
 
         lastProfileSummary = {
           ...prof,
           areaLabel: areaLabel(prof.area),
           regLabel: REG_LABEL[prof.reg],
           senLabel: prof.sen === 'jr' ? 'Junior' : prof.sen === 'mid' ? 'Mid / Semi-Senior' : 'Senior / Lead',
+          engLabel: ENG_LABELS[prof.eng] || prof.eng,
+          modLabel: prof.mod === 'all' ? 'Cualquiera' : prof.mod,
           p10,
           p50: estMed,
           p90,
           pct,
           samples: baseBand.salary_samples,
+          smallSample: small,
           sources: areaSum?.sources_es || [],
           insufficient: false,
         };
 
         $('p-est-med').textContent = fmtMoney(estMed);
-        $('p-est-band').textContent = `P10: ${fmtMoney(p10)} · P90: ${fmtMoney(p90)} · n=${baseBand.salary_samples}${usedFallback ? ' (banda general área)' : ''}`;
+        $('p-est-band').textContent = `P10: ${fmtMoney(p10)} · P90: ${fmtMoney(p90)} · n=${baseBand.salary_samples}${small ? ' (Muestra pequeña)' : ''}${usedFallback ? ' · banda general área' : ''}`;
         $('p-est-pct').textContent = `P${pct}`;
         $('p-est-dot').style.left = `${pct}%`;
         $('p-est-bar').style.opacity = '1';
       } else {
+        const nVal = baseBand?.salary_samples || areaSum?.salary_samples || 0;
         lastProfileSummary = {
           ...prof,
           areaLabel: areaLabel(prof.area),
           regLabel: REG_LABEL[prof.reg],
           senLabel: prof.sen === 'jr' ? 'Junior' : prof.sen === 'mid' ? 'Mid / Semi-Senior' : 'Senior / Lead',
-          samples: baseBand?.salary_samples || areaSum?.salary_samples || 0,
+          engLabel: ENG_LABELS[prof.eng] || prof.eng,
+          modLabel: prof.mod === 'all' ? 'Cualquiera' : prof.mod,
+          samples: nVal,
           sources: areaSum?.sources_es || [],
           insufficient: true,
         };
-        $('p-est-med').textContent = 'Muestra insuficiente';
+        $('p-est-med').textContent = `Muestra insuficiente (n=${nVal})`;
         $('p-est-band').textContent = `Se requieren ≥3 muestras salariales reales en ${areaLabel(prof.area)} (${REG_LABEL[prof.reg]}).`;
         $('p-est-pct').textContent = '—';
         $('p-est-bar').style.opacity = '0.25';
       }
 
-      // Ranking real de ofertas
-      const offers = sigData.signals || [];
+      // Ranking estricto de ofertas vigentes (<= 45 días)
+      const offers = (sigData.signals || []).filter((j) => !j.possibly_expired);
       cachedOffersForProfile[prof.reg] = offers;
       const ranked = offers.map((j) => ({ j, m: calcJobMatch(j, prof) })).sort((a, b) => b.m.total - a.m.total);
-      const top5 = ranked.slice(0, 5);
+      const top5 = ranked.slice(0, 6);
 
       if (top5.length) {
         const avgM = Math.round(top5.reduce((a, x) => a + x.m.total, 0) / top5.length);
-        $('p-match-avg').textContent = `Top ${top5.length} promedio: ${avgM}%`;
+        $('p-match-avg').textContent = `Top ${top5.length} promedio: ${avgM}% (vigentes ≤45d)`;
         $('p-match-list').innerHTML = top5.map(({ j, m }) => {
-          const col = m.total >= 75 ? '#10B981' : m.total >= 55 ? '#3B82F6' : '#F59E0B';
+          const col = m.total >= 75 ? '#10B981' : m.total >= 55 ? '#3B82F6' : '#F43F5E';
           const dash = 113.1, off = dash - (dash * m.total) / 100;
           const salStr = j.salary_usd !== null ? fmtMoney(j.salary_usd) : (j.area_p50 ? `Ref. ${fmtMoney(j.area_p50)}` : 'No publicado');
+          const matchedChips = [
+            ...(m.exactArea ? [`<span class="px-1.5 py-0.5 rounded font-mono text-[10px] bg-emerald-500/10 text-emerald-500 dark:text-emerald-400">✓ ${esc(j.it_area_es.split(' ').slice(0, 2).join(' '))}</span>`] : []),
+            ...m.matched.map((s) => `<span class="px-1.5 py-0.5 rounded font-mono text-[10px] bg-emerald-500/10 text-emerald-500 dark:text-emerald-400">✓ ${esc(s)}</span>`),
+            ...(m.engMatchOk ? ['<span class="px-1.5 py-0.5 rounded font-mono text-[10px] bg-emerald-500/10 text-emerald-500 dark:text-emerald-400">✓ Inglés B2+</span>'] : []),
+          ];
+          const gapChips = [
+            ...m.gaps.map((g) => `<span class="px-1.5 py-0.5 rounded font-mono text-[10px] bg-rose-500/10 text-rose-500 dark:text-rose-400">✗ ${esc(g)}</span>`),
+            ...m.missingSkills.map((s) => `<span class="px-1.5 py-0.5 rounded font-mono text-[10px] bg-amber-500/10 text-amber-500 dark:text-amber-400">✗ ${esc(s)}</span>`),
+          ];
+
           return `
-            <div data-mjid="${j.id}" class="mjob-card f-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-blue-500/40 cursor-pointer">
+            <div data-mjid="${j.id}" class="mjob-card f-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-blue-500/40 cursor-pointer"
+              title="Desglose: Área ${m.areaPts}/40 · Stack ${m.stackPts}/35 · Seniority ${m.senPts}/15 · Idioma/Mod ${m.fitPts}/10">
               <div class="flex items-start gap-3.5 min-w-0">
                 <div class="relative h-12 w-12 shrink-0 flex items-center justify-center">
                   <svg class="h-12 w-12 -rotate-90" viewBox="0 0 44 44">
@@ -1416,10 +1678,10 @@
                 </div>
                 <div class="min-w-0">
                   <h4 class="font-display font-bold text-sm sm:text-base truncate">${esc(j.title)}</h4>
-                  <p class="text-xs text-[var(--ink-2)] truncate">${esc(j.company)} · ${esc(j.country_es)} · <span class="font-mono text-emerald-500 dark:text-emerald-400 font-semibold">${esc(salStr)}</span></p>
+                  <p class="text-xs text-[var(--ink-2)] truncate">${esc(j.company)} · ${esc(j.location_es || j.country_es)} · ${esc(j.seniority)} · <span class="font-mono text-[10px] text-[var(--ink-3)]">${esc(j.freshness_label || '')}</span> · <span class="font-mono text-emerald-500 dark:text-emerald-400 font-semibold">${esc(salStr)}</span></p>
                   <div class="flex flex-wrap gap-1 mt-1.5">
-                    ${m.matched.map((s) => `<span class="px-1.5 py-0.5 rounded font-mono text-[10px] bg-emerald-500/10 text-emerald-500 dark:text-emerald-400">✓ ${esc(s)}</span>`).join('')}
-                    ${m.missing.map((s) => `<span class="px-1.5 py-0.5 rounded font-mono text-[10px] bg-amber-500/10 text-amber-500 dark:text-amber-400">+ ${esc(s)}</span>`).join('')}
+                    ${matchedChips.join('')}
+                    ${gapChips.join('')}
                   </div>
                 </div>
               </div>
@@ -1434,25 +1696,37 @@
           });
         });
       } else {
-        $('p-match-avg').textContent = '0 ofertas';
-        $('p-match-list').innerHTML = '<div class="f-card rounded-2xl p-6 text-center text-xs text-[var(--ink-3)]">No hay ofertas activas en este mercado.</div>';
+        $('p-match-avg').textContent = '0 ofertas vigentes';
+        $('p-match-list').innerHTML = '<div class="f-card rounded-2xl p-6 text-center text-xs text-[var(--ink-3)]">No hay ofertas vigentes (≤45d) en este mercado.</div>';
       }
 
-      // ROI de Aprendizaje real basado en /api/skills + ofertas reales
-      const skillsPool = (skData.skills || []).filter((s) => !userSkills.has(s.name));
-      const rois = skillsPool.map((s) => {
+      // ROI de Aprendizaje ESTRICTAMENTE restringido al área elegida por el usuario
+      const areaOnlySet = new Set(AREA_SKILLS_MAP[prof.area] || []);
+      const skStatsMap = new Map((skData.skills || []).map((s) => [s.name, s]));
+      const allowedTargets = new Set([prof.area, ...(AREA_ADJACENCY[prof.area] || [])]);
+      const areaOffers = offers.filter((j) => allowedTargets.has(j.it_area));
+
+      const missingAreaSkills = [...areaOnlySet].filter((s) => !userSkills.has(s));
+      const rois = missingAreaSkills.map((skName) => {
+        const stat = skStatsMap.get(skName);
         const simSet = new Set(userSkills);
-        simSet.add(s.name);
-        const unlocked = offers.filter((j) =>
-          (j.skills || []).includes(s.name) && calcJobMatch(j, { ...prof, skills: simSet }).total >= 65 && calcJobMatch(j, prof).total < 65
-        ).length;
-        return {
-          skill: s.name,
-          mentions: s.offer_mentions,
-          unlocked,
-          med: !s.insufficient_sample ? s.median_salary_usd : null,
-          n: s.salary_samples,
-        };
+        simSet.add(skName);
+        let unlocked = 0;
+        let liftPtsSum = 0;
+        let activeHits = 0;
+        for (const j of areaOffers) {
+          const requiresSkill = (j.skills || []).some((js) => js === skName || (SKILL_EQUIV[skName] || []).includes(js));
+          if (!requiresSkill) continue;
+          activeHits += 1;
+          const before = calcJobMatch(j, prof).total;
+          const after = calcJobMatch(j, { ...prof, skills: simSet }).total;
+          liftPtsSum += Math.max(0, after - before);
+          if (after >= 65 && before < 65) unlocked += 1;
+        }
+        const mentions = Math.max(activeHits, stat?.offer_mentions || 0);
+        const med = stat && !stat.insufficient_sample ? stat.median_salary_usd : null;
+        const n = stat?.salary_samples || 0;
+        return { skill: skName, mentions, unlocked, avgLift: activeHits > 0 ? Math.round(liftPtsSum / activeHits) : 0, med, n };
       }).sort((a, b) => b.unlocked - a.unlocked || b.mentions - a.mentions || (b.med || 0) - (a.med || 0)).slice(0, 2);
 
       $('p-roi-box').innerHTML = rois.length
@@ -1461,7 +1735,7 @@
             <div>
               <span class="font-display font-bold text-sm">+ ${esc(r.skill)}</span>
               <p class="font-mono text-[11px] text-emerald-500 dark:text-emerald-400 tabular mt-0.5">
-                ${r.mentions} oferta(s) reales${r.med !== null ? ` · P50 ${fmtMoney(r.med)}` : ' · Muestra sal. <3'}
+                ${r.unlocked > 0 ? `Desbloquea +${r.unlocked} · ` : ''}${r.mentions} oferta(s) del área${r.avgLift > 0 ? ` · +${r.avgLift}% match` : ''}${r.med !== null ? ` · P50 ${fmtMoney(r.med)}${r.n < 10 ? ` (n=${r.n})` : ''}` : ''}
               </p>
             </div>
             <button type="button" data-sim-add="${esc(r.skill)}" class="sim-add-btn btn-primary w-full py-1.5 rounded-lg font-mono text-[10px] font-semibold cursor-pointer">
@@ -1469,7 +1743,7 @@
             </button>
           </div>
         `).join('')
-        : '<p class="text-xs text-[var(--ink-3)] col-span-full">Ya marcaste todas las tecnologías del radar.</p>';
+        : '<p class="text-xs text-[var(--ink-3)] col-span-full">Ya marcaste todas las tecnologías sugeridas para esta área.</p>';
 
       document.querySelectorAll('.sim-add-btn').forEach((b) => {
         b.addEventListener('click', () => {
@@ -1822,7 +2096,7 @@
     // Vista 2 controles
     document.querySelectorAll('.jreg-btn').forEach((b) => b.addEventListener('click', () => { jobReg = b.dataset.jreg; renderJobs(); }));
     $('job-only-saved').addEventListener('click', () => { onlySaved = !onlySaved; renderJobs(); });
-    ['job-area', 'job-sen', 'job-mod'].forEach((id) => $(id).addEventListener('change', renderJobs));
+    ['job-area', 'job-sen', 'job-mod', 'job-fresh'].forEach((id) => $(id).addEventListener('change', renderJobs));
     let jobSearchTimer = null;
     $('job-search').addEventListener('input', () => {
       clearTimeout(jobSearchTimer);
@@ -1834,6 +2108,7 @@
       $('job-area').value = 'all';
       $('job-sen').value = 'all';
       $('job-mod').value = 'all';
+      $('job-fresh').value = '30';
       $('job-search').value = '';
       renderJobs();
     });
@@ -1872,18 +2147,44 @@
     });
 
     // Vista 5 controles
-    ['p-area', 'p-reg', 'p-sen', 'p-deg', 'p-years'].forEach((id) => {
+    ['p-area', 'p-reg', 'p-sen', 'p-deg', 'p-eng', 'p-mod', 'p-years'].forEach((id) => {
       $(id).addEventListener('change', renderProfile);
       $(id).addEventListener('input', renderProfile);
     });
+    $('p-skill-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = $('p-skill-add').value.trim();
+      if (!raw) return;
+      userSkills.add(raw);
+      $('p-skill-add').value = '';
+      renderProfile();
+    });
+
+    // Modal Metodología
+    const openMethodology = () => {
+      if (statusData) {
+        $('meth-sources').textContent = String(statusData.source_count || 0);
+        $('meth-total').textContent = fmtNum(statusData.total_signals || 0);
+        $('meth-sources-list').innerHTML = (statusData.by_source || []).slice(0, 12).map(
+          (s) => `<span class="px-2 py-1 rounded-lg f-subtle">${esc(s.source_es)} <span class="text-[var(--ink-3)]">(${fmtNum(s.count)})</span></span>`
+        ).join('');
+      }
+      $('meth-fx').textContent = `${getFx()} CLP/USD`;
+      $('methodology-bg').classList.add('open');
+    };
+    const closeMethodology = () => $('methodology-bg').classList.remove('open');
+    $('meth-trigger').addEventListener('click', openMethodology);
+    $('footer-meth-btn').addEventListener('click', openMethodology);
+    $('meth-close').addEventListener('click', closeMethodology);
+    $('methodology-bg').addEventListener('click', (e) => { if (e.target === $('methodology-bg')) closeMethodology(); });
 
     // Modal Negociación
     $('open-nego-btn').addEventListener('click', () => {
       const s = lastProfileSummary;
       if (!s) return;
       const bandBlock = s.insufficient
-        ? `Banda salarial: Muestra insuficiente (<3 muestras reales) en ${s.areaLabel} (${s.regLabel}).`
-        : `BANDA SALARIAL REAL VERIFICADA (Mensual, n=${s.samples}):
+        ? `Banda salarial: Muestra insuficiente (<3 muestras reales, n=${s.samples}) en ${s.areaLabel} (${s.regLabel}).`
+        : `BANDA SALARIAL REAL VERIFICADA (Mensual, n=${s.samples}${s.smallSample ? ' · muestra pequeña' : ''}):
 • Piso de mercado (P10):  ${fmtMoney(s.p10)}
 • Mediana estimada (P50): ${fmtMoney(s.p50)}  (Percentil P${s.pct})
 • Techo de mercado (P90): ${fmtMoney(s.p90)}`;
@@ -1893,6 +2194,7 @@
 --------------------------------------------------
 Perfil: ${s.areaLabel} · Nivel ${s.senLabel} (${s.years} años)
 Formación: ${s.deg}
+Inglés: ${s.engLabel} · Modalidad buscada: ${s.modLabel}
 Mercado de referencia: ${s.regLabel}
 Stack validado: ${[...s.skills].join(', ') || 'Sin seleccionar'}
 
@@ -1965,6 +2267,7 @@ Fuentes verificables: ${srcs}.`;
       if (e.key === 'Escape') {
         closeDrawer();
         $('nego-bg').classList.remove('open');
+        $('methodology-bg').classList.remove('open');
         setSystemPopover(false);
       }
     });

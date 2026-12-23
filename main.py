@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from extractors.base import BaseExtractor
 from extractors.global_jobs import GlobalJobsExtractor
 from extractors.hiring_lab import IndeedHiringLabExtractor
+from extractors.latam_extra import LatamExtraJobsExtractor
 from extractors.latam_jobs import LatamJobsExtractor
 from extractors.layoffs import LayoffsExtractor
 from extractors.news_rss import NewsRSSExtractor
@@ -39,6 +40,7 @@ def run_pipeline(
         IndeedHiringLabExtractor(days_back=days_back),
         LayoffsExtractor(days_back=days_back),
         LatamJobsExtractor(days_back=days_back),
+        LatamExtraJobsExtractor(days_back=days_back),
         GlobalJobsExtractor(days_back=days_back),
         SalarySurveysExtractor(days_back=days_back),
     ]

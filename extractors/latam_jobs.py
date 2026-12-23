@@ -431,16 +431,54 @@ class LatamJobsExtractor(BaseExtractor):
             if isinstance(comp_data, dict):
                 company = str((comp_data.get("attributes") or {}).get("name", "")).strip()
 
+        tags_list: list[str] = []
+        tags_obj = attrs.get("tags")
+        if isinstance(tags_obj, dict):
+            for td in (tags_obj.get("data") or [])[:8]:
+                if isinstance(td, dict):
+                    tn = str((td.get("attributes") or {}).get("name", "")).strip()
+                    if tn:
+                        tags_list.append(tn)
+
+        remote_mod = str(attrs.get("remote_modality") or "").lower()
+        is_remote = bool(attrs.get("remote")) or "fully_remote" in remote_mod or "remote" in remote_mod
+        if "hybrid" in remote_mod:
+            mod_label = "Híbrido"
+        elif is_remote:
+            mod_label = "Remoto"
+        else:
+            mod_label = "Presencial"
+
+        sen_label = ""
+        sen_obj = attrs.get("seniority")
+        if isinstance(sen_obj, dict):
+            sen_data = sen_obj.get("data") or {}
+            if isinstance(sen_data, dict):
+                sen_label = str((sen_data.get("attributes") or {}).get("name", "")).strip()
+
+        lang_raw = str(attrs.get("lang") or "").lower()
+        eng_flag = "Inglés B2+" if lang_raw == "en" else ""
+
         links_obj = item.get("links") or {}
         link = str(links_obj.get("public_url", "")).strip() if isinstance(links_obj, dict) else ""
-        text_blob = f" {title} {attrs.get('description_headline', '')} "
+        tags_blob = " ".join(tags_list)
+        text_blob = f" {title} {attrs.get('description_headline', '')} {tags_blob} "
         it_area = self._classify_area(text_blob, default_area)
         ai_related = it_area in ("AI/ML", "Generative AI") or self._is_ai_related(text_blob)
         exposure = 9 if it_area == "Generative AI" else (8 if ai_related else 5)
 
+        meta_parts: list[str] = [f"Mod: {mod_label}"]
+        if sen_label:
+            meta_parts.append(f"Nivel: {sen_label}")
+        if eng_flag:
+            meta_parts.append(f"Idioma: {eng_flag}")
+        if tags_list:
+            meta_parts.append(f"Tags: {', '.join(tags_list[:6])}")
+        meta_str = f" [{' | '.join(meta_parts)}]"
+
         label_company = f" ({company})" if company else ""
         summary_tail = f" | {link}" if link else ""
-        raw_summary = f"{title}{label_company} — oferta publicada en GetOnBoard{summary_tail}"
+        raw_summary = f"{title}{label_company} — oferta publicada en GetOnBoard{meta_str}{summary_tail}"
         avg_sal = self._compute_salary(attrs.get("min_salary"), attrs.get("max_salary"))
 
         out: list[MarketSignal] = []
@@ -473,7 +511,7 @@ class LatamJobsExtractor(BaseExtractor):
                         ai_exposure_score=exposure,
                         raw_summary=(
                             f"Salario mensual {title}{label_company}: "
-                            f"USD {avg_sal:,.0f}{summary_tail}"
+                            f"USD {avg_sal:,.0f}{meta_str}{summary_tail}"
                         ),
                     )
                 )
@@ -482,7 +520,10 @@ class LatamJobsExtractor(BaseExtractor):
     def _extract_getonboard_search(
         self, query: str, cutoff: date | None, seen_job_ids: set[str]
     ) -> list[MarketSignal]:
-        url = f"https://www.getonbrd.com/api/v0/search/jobs?query={query}&per_page=100&page=1"
+        url = (
+            f'https://www.getonbrd.com/api/v0/search/jobs?query={query}'
+            '&per_page=100&page=1&expand=["company","modality","tags","seniority"]'
+        )
         resp = requests.get(url, headers=self._headers, timeout=self.timeout)
         resp.raise_for_status()
         items = resp.json().get("data", [])
@@ -499,7 +540,10 @@ class LatamJobsExtractor(BaseExtractor):
         default_area = _CATEGORY_TO_AREA.get(category, "General Tech")
 
         for page in range(1, 6):
-            url = f"{self.GETONBOARD_BASE}/{category}/jobs?per_page=100&page={page}"
+            url = (
+                f'{self.GETONBOARD_BASE}/{category}/jobs?per_page=100&page={page}'
+                '&expand=["company","modality","tags","seniority"]'
+            )
             resp = requests.get(url, headers=self._headers, timeout=self.timeout)
             resp.raise_for_status()
             payload = resp.json()

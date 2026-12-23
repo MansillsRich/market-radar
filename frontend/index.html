@@ -59,14 +59,19 @@
           <button type="button" data-nav="perfil" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">Mi Perfil &amp; Match</button>
         </nav>
 
-        <!-- Derecha: Cmd+K + Sistema + USD/CLP + Tema + CTA -->
-        <div class="order-2 xl:order-3 flex items-center gap-2 shrink-0">
+        <!-- Derecha: Cmd+K + Metodología + Sistema + USD/CLP + Tema -->
+        <div class="order-2 xl:order-3 flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button id="cmdk-trigger" type="button" title="Buscador universal (⌘K / Ctrl+K)"
             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg f-subtle font-mono text-[11px] text-[var(--ink-2)] hover:text-[var(--ink-1)] transition-colors cursor-pointer">
             <svg class="w-3.5 h-3.5 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
             </svg>
             <span class="hidden sm:inline">⌘K</span>
+          </button>
+
+          <button id="meth-trigger" type="button" title="¿Cómo se calculan estos datos?"
+            class="hidden md:inline-flex items-center px-2.5 py-1.5 rounded-lg f-subtle text-[11px] font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)] transition-colors cursor-pointer">
+            Metodología
           </button>
 
           <button id="sys-btn" type="button" aria-expanded="false" aria-controls="sys-popover"
@@ -84,10 +89,6 @@
           <button id="theme-toggle" type="button" aria-label="Cambiar modo claro u oscuro"
             class="h-8 w-8 rounded-lg f-subtle flex items-center justify-center text-xs text-[var(--ink-2)] hover:text-[var(--ink-1)] transition-colors cursor-pointer">
             <span id="theme-icon">☀</span>
-          </button>
-
-          <button type="button" data-go="ofertas" class="btn-primary hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">
-            Explorar
           </button>
         </div>
       </div>
@@ -548,7 +549,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <select id="job-area" class="rounded-xl f-subtle px-3 py-2 text-xs font-medium cursor-pointer focus:outline-none">
             <option value="all">Todas las áreas TI</option>
           </select>
@@ -565,6 +566,14 @@
             <option value="Remoto">Remoto</option>
             <option value="Híbrido">Híbrido</option>
             <option value="Presencial">Presencial</option>
+            <option value="No especificado">No especificado</option>
+          </select>
+
+          <select id="job-fresh" class="rounded-xl f-subtle px-3 py-2 text-xs font-medium cursor-pointer focus:outline-none">
+            <option value="7">Últimos 7 días</option>
+            <option value="30" selected>Últimos 30 días</option>
+            <option value="90">Últimos 90 días</option>
+            <option value="365">Últimos 365 días</option>
           </select>
 
           <button id="job-reset" type="button" class="rounded-xl f-subtle px-3 py-2 font-mono text-xs text-[var(--ink-2)] hover:text-[var(--ink-1)] cursor-pointer">
@@ -855,13 +864,36 @@
                 <option value="sr">Senior / Lead</option>
               </select>
             </div>
-            <div>
-              <label class="block text-[11px] text-[var(--ink-3)] mb-1">Título / Formación</label>
+            <div class="sm:col-span-2">
+              <label for="p-deg" class="block text-[11px] text-[var(--ink-3)] mb-1">Título / Formación Académica</label>
               <select id="p-deg" class="w-full rounded-xl f-subtle px-3 py-2 font-medium cursor-pointer focus:outline-none">
-                <option value="Ingeniería en Informática">Ingeniería Informática</option>
-                <option value="Técnico TI">Técnico TI</option>
-                <option value="Autodidacta / Bootcamp">Autodidacta / Bootcamp</option>
-                <option value="Postgrado / Magíster">Postgrado / Magíster</option>
+                <option value="Técnico en Informática / Programación">Técnico en Informática / Programación</option>
+                <option value="Analista Programador">Analista Programador</option>
+                <option value="Analista de Datos / Business Intelligence">Analista de Datos / Business Intelligence</option>
+                <option value="Ingeniero en Informática / Computación / Software" selected>Ingeniero en Informática / Computación / Software</option>
+                <option value="Ingeniero Civil Industrial / Matemático / Estadístico">Ingeniero Civil Industrial / Matemático / Estadístico</option>
+                <option value="Ciencias de la Computación (Licenciatura)">Ciencias de la Computación (Licenciatura)</option>
+                <option value="Magíster / Postgrado en Datos, IA o TI">Magíster / Postgrado en Datos, IA o TI</option>
+                <option value="Bootcamp / Autodidacta con Portafolio">Bootcamp / Autodidacta con Portafolio</option>
+                <option value="Certificaciones Cloud / Seguridad (AWS, Azure, GCP, CompTIA)">Certificaciones Cloud / Seguridad (AWS, Azure, GCP, CompTIA)</option>
+              </select>
+            </div>
+            <div>
+              <label for="p-eng" class="block text-[11px] text-[var(--ink-3)] mb-1">Nivel de Inglés</label>
+              <select id="p-eng" class="w-full rounded-xl f-subtle px-3 py-2 font-medium cursor-pointer focus:outline-none">
+                <option value="A1">Básico (A1–A2)</option>
+                <option value="B1">Intermedio (B1)</option>
+                <option value="B2" selected>Avanzado Conversacional (B2)</option>
+                <option value="C1">Fluido / Bilingüe (C1–C2)</option>
+              </select>
+            </div>
+            <div>
+              <label for="p-mod" class="block text-[11px] text-[var(--ink-3)] mb-1">Modalidad buscada</label>
+              <select id="p-mod" class="w-full rounded-xl f-subtle px-3 py-2 font-medium cursor-pointer focus:outline-none">
+                <option value="all" selected>Cualquiera</option>
+                <option value="Remoto">100% Remoto</option>
+                <option value="Híbrido">Híbrido</option>
+                <option value="Presencial">Presencial</option>
               </select>
             </div>
           </div>
@@ -874,12 +906,18 @@
             <input id="p-years" type="range" class="fin-slider" min="0" max="12" step="1" value="3" />
           </div>
 
-          <div>
-            <div class="flex justify-between text-xs mb-2">
-              <span class="text-[var(--ink-2)]">Tecnologías que manejas</span>
+          <div class="space-y-2.5">
+            <div class="flex justify-between text-xs">
+              <span class="text-[var(--ink-2)]">Tecnologías del área seleccionada</span>
               <span id="p-skills-count" class="font-mono text-emerald-500 dark:text-emerald-400 font-semibold">—</span>
             </div>
             <div id="p-skills-box" class="flex flex-wrap gap-1.5"></div>
+            <form id="p-skill-form" class="flex gap-2 pt-1">
+              <input id="p-skill-add" type="text" list="p-skill-datalist" placeholder="+ Agregar otra tecnología…"
+                class="flex-1 rounded-lg f-subtle px-2.5 py-1.5 font-mono text-[11px] placeholder:text-[var(--ink-3)] focus:outline-none focus:ring-1 focus:ring-blue-500" />
+              <datalist id="p-skill-datalist"></datalist>
+              <button type="submit" class="px-3 py-1.5 rounded-lg f-subtle font-mono text-[11px] hover:border-blue-500/40 cursor-pointer">Añadir</button>
+            </form>
           </div>
         </div>
 
@@ -891,6 +929,7 @@
                 <span class="font-mono text-[10px] uppercase text-[var(--ink-3)]">Mediana Estimada de tu Perfil (P50)</span>
                 <div id="p-est-med" class="font-mono text-3xl sm:text-4xl font-bold text-emerald-500 dark:text-emerald-400 tabular mt-0.5">—</div>
                 <span id="p-est-band" class="font-mono text-xs text-[var(--ink-2)] tabular">—</span>
+                <p id="p-lang-note" class="hidden text-[11px] text-amber-500 dark:text-amber-400 mt-1.5"></p>
               </div>
               <div class="rounded-xl p-3 f-subtle font-mono text-right">
                 <span class="block text-[10px] text-[var(--ink-3)] uppercase">Percentil Mercado</span>
@@ -932,7 +971,12 @@
         <span class="font-display font-bold text-[var(--ink-1)]">Market Radar</span>
         <span>· Inteligencia Laboral y Financiera TI · Chile, LATAM &amp; Global</span>
       </div>
-      <span id="footer-meta" class="font-mono text-[11px] tabular">Contrato MarketSignal · 1 USD = 950 CLP</span>
+      <div class="flex items-center gap-3">
+        <button id="footer-meth-btn" type="button" class="text-xs text-[var(--ink-2)] hover:text-[var(--ink-1)] underline decoration-[var(--border-strong)] underline-offset-4 cursor-pointer">
+          ¿Cómo se calculan estos datos?
+        </button>
+        <span id="footer-meta" class="font-mono text-[11px] tabular">Contrato MarketSignal · 1 USD = 950 CLP</span>
+      </div>
     </div>
   </footer>
 
@@ -1002,6 +1046,60 @@
     </div>
   </div>
 
+  <!-- ===================== MODAL METODOLOGÍA ===================== -->
+  <div id="methodology-bg" class="overlay-bg fixed inset-0 z-50 bg-black/75 backdrop-blur-[8px] flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl f-card rounded-2xl p-6 space-y-5 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border-1)]">
+        <div>
+          <span class="font-mono text-[10px] uppercase text-blue-500 dark:text-blue-400 font-semibold">Transparencia &amp; Auditoría</span>
+          <h3 class="font-display text-xl font-bold mt-0.5">¿Cómo se calculan estos datos?</h3>
+        </div>
+        <button id="meth-close" type="button" aria-label="Cerrar" class="h-8 w-8 rounded-lg f-subtle flex items-center justify-center text-sm cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs leading-relaxed">
+        <div class="p-4 rounded-xl f-subtle space-y-1.5">
+          <h4 class="font-display font-bold text-sm text-[var(--ink-1)]">1. Fuentes activas y deduplicación</h4>
+          <p class="text-[var(--ink-2)]">
+            Recolectamos ofertas, salarios, rondas y despidos desde <strong id="meth-sources" class="font-mono text-[var(--ink-1)]">—</strong> fuentes públicas abiertas (<strong id="meth-total" class="font-mono text-[var(--ink-1)]">—</strong> señales reales en PostgreSQL).
+          </p>
+          <p class="text-[var(--ink-3)] font-mono text-[10px]">
+            SHA-256 dedup_hash + agrupación por URL evita contar dos veces la misma vacante.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl f-subtle space-y-1.5">
+          <h4 class="font-display font-bold text-sm text-[var(--ink-1)]">2. Bandas P10 · P50 · P90</h4>
+          <p class="text-[var(--ink-2)]">
+            Calculadas en PostgreSQL con <code class="font-mono px-1 rounded bg-black/10 dark:bg-white/10">PERCENTILE_CONT</code>. Si una celda tiene <strong>&lt; 3 muestras</strong> se muestra <em>«Muestra insuficiente»</em>; entre <strong>3 y 9</strong> se marca <em>«Muestra pequeña»</em>.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl f-subtle space-y-1.5">
+          <h4 class="font-display font-bold text-sm text-[var(--ink-1)]">3. Puntaje y Margen de Aceptación</h4>
+          <p class="text-[var(--ink-2)]">
+            El <strong>opportunity_score (-100 a +100)</strong> combina variación suavizada de demanda, volumen, inversión logarítmica y penalización por despidos IA.
+          </p>
+          <p class="text-[var(--ink-3)] font-mono text-[10px]">
+            Match % = 40% Área · 35% Stack · 15% Seniority (con topes) · 10% Modalidad + Inglés.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl f-subtle space-y-1.5">
+          <h4 class="font-display font-bold text-sm text-[var(--ink-1)]">4. Outliers y tipo de cambio</h4>
+          <p class="text-[var(--ink-2)]">
+            Se excluyen salarios atípicos fuera del rango <strong>US$ 300 – US$ 25.000/mes</strong>. La vista CLP y la calculadora líquida usan el tipo de cambio editable (por defecto <strong id="meth-fx" class="font-mono text-[var(--ink-1)]">950 CLP/USD</strong>).
+          </p>
+        </div>
+      </div>
+
+      <div id="meth-top-sources" class="pt-3 border-t border-[var(--border-1)] space-y-2">
+        <span class="font-mono text-[10px] uppercase text-[var(--ink-3)]">Principales fuentes en base de datos</span>
+        <div id="meth-sources-list" class="flex flex-wrap gap-1.5 font-mono text-[10px]"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ===================== TOAST FLOTANTE SISTEMA ===================== -->
   <div id="sys-toast" role="status" aria-live="polite"
     class="sys-toast f-float fixed right-4 bottom-4 z-50 rounded-xl px-4 py-3 flex items-center gap-3 max-w-sm">
@@ -1011,6 +1109,6 @@
     <button id="toast-close" type="button" aria-label="Cerrar" class="text-xs text-[var(--ink-3)] hover:text-[var(--ink-1)] cursor-pointer">✕</button>
   </div>
 
-  <script src="/static/app.js?v=11"></script>
+  <script src="/static/app.js?v=13"></script>
 </body>
 </html>
