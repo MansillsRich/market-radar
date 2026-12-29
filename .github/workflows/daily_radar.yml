@@ -42,9 +42,18 @@ jobs:
           if [ "${{ github.event.inputs.skip_llm }}" = "true" ] || [ -z "${OLLAMA_URL}" ]; then
             FLAGS="${FLAGS} --skip-llm"
           fi
+          if [ -z "${DATABASE_URL}" ]; then
+            echo "DATABASE_URL no configurado; ejecutando en modo --dry-run."
+            FLAGS="${FLAGS} --dry-run"
+          fi
           python main.py ${FLAGS}
 
       - name: Print 30-day trend report
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python main.py --report
+        run: |
+          if [ -z "${DATABASE_URL}" ]; then
+            echo "DATABASE_URL no configurado; omitiendo reporte de tendencias desde PostgreSQL."
+            exit 0
+          fi
+          python main.py --report
